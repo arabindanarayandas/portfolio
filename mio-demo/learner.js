@@ -1,7 +1,7 @@
-import { html, useEffect, useRef, useState, useStore, Pic, Vid, Tag, Waves, Mark, Head, Demo } from './ui.js';
-import { read, write, patch } from './store.js';
-import { NAME, FIRST, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUIZ, MARKED, FINE, FRESH, CASES, clock, now } from './data.js';
-import { media, live, stopAll, openCamera, openMic, openScreen, isDark, faces, loadFaces, meter, speed, system } from './media.js';
+import { html, useEffect, useRef, useState, useStore, Pic, Vid, Tag, Waves, Mark, Head, Demo } from './ui.js?v=7';
+import { read, write, patch } from './store.js?v=7';
+import { NAME, FIRST, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUIZ, MARKED, FINE, FRESH, CASES, clock, now } from './data.js?v=7';
+import { media, live, stopAll, openCamera, openMic, openScreen, isDark, faces, loadFaces, meter, speed, system } from './media.js?v=7';
 
 const get = () => read('learner', FRESH), put = o => patch('learner', FRESH, o);
 const real = () => read('mode', 'sample') === 'real';

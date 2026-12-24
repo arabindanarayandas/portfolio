@@ -1,6 +1,6 @@
 // Mio: one very long, very fine thread wound into a living sphere. A voice enters at one pole and travels along it.
 // Mio's voice runs downwards in blue. The learner's voice runs back up in green, so they can see they are heard.
-import { html, useEffect, useRef } from './ui.js';
+import { html, useEffect, useRef } from './ui.js?v=7';
 const HIST = 48, TURNS = 190, PER = 120, N = TURNS * PER;
 const NOISE = `vec3 m3(vec3 x){return x-floor(x*(1./289.))*289.;}vec4 m4(vec4 x){return x-floor(x*(1./289.))*289.;}vec4 pm(vec4 x){return m4(((x*34.)+1.)*x);}
 float sn(vec3 v){const vec2 C=vec2(1./6.,1./3.);vec3 i=floor(v+dot(v,C.yyy)),x0=v-i+dot(i,C.xxx),g=step(x0.yzx,x0.xyz),l=1.-g,i1=min(g.xyz,l.zxy),i2=max(g.xyz,l.zxy),x1=x0-i1+C.xxx,x2=x0-i2+C.yyy,x3=x0-.5;i=m3(i);

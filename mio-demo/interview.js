@@ -1,11 +1,11 @@
-import { html, Pic, Vid, Tag, Demo, useEffect, useRef } from './ui.js';
-import { Presence } from './presence.js';
-import VOICE from './voice.js';
-import { Component } from './lib/preact.js';
-import { read, write, watch } from './store.js';
-import { NAME, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUESTIONS, clock, secs } from './data.js';
-import { media, live, openScreen, isDark, faces, loadFaces, meter, camShot, screenShot } from './media.js';
-import { endCase } from './learner.js';
+import { html, Pic, Vid, Tag, Demo, useEffect, useRef } from './ui.js?v=7';
+import { Presence } from './presence.js?v=7';
+import VOICE from './voice.js?v=7';
+import { Component } from './lib/preact.js?v=7';
+import { read, write, watch } from './store.js?v=7';
+import { NAME, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUESTIONS, clock, secs } from './data.js?v=7';
+import { media, live, openScreen, isDark, faces, loadFaces, meter, camShot, screenShot } from './media.js?v=7';
+import { endCase } from './learner.js?v=7';
 
 const MARKS = Array.from({ length: 27 }, (_, i) => ({ x: (i % 3) * 330 - 60 + (Math.floor(i / 3) % 2) * 120, y: Math.floor(i / 3) * 78 - 40 }));
 const EMPTY = { status: 'none', t: 0, exits: 0, q: 0, events: [], lines: [] };

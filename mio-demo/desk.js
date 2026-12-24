@@ -1,6 +1,6 @@
-import { html, useState, useEffect, useStore, Pic, Tag, Head, Demo } from './ui.js';
-import { read, write } from './store.js';
-import { CASES, LEVELS, clock } from './data.js';
+import { html, useState, useEffect, useStore, Pic, Tag, Head, Demo } from './ui.js?v=7';
+import { read, write } from './store.js?v=7';
+import { CASES, LEVELS, clock } from './data.js?v=7';
 const W = { reviewer: { waiting: ['To review', 'warn'], cleared: ['Score released', 'good'], sent: ['With client', 'info'], kept: ['Score kept', 'good'], void: ['Marked invalid', 'bad'] }, client: { sent: ['To decide', 'warn'], kept: ['Score kept', 'good'], void: ['Marked invalid', 'bad'] } };
 const SC = { waiting: ['Score on hold', 'warn'], sent: ['Score on hold', 'warn'], cleared: ['Score released', 'good'], kept: ['Score released', 'good'], void: ['Score removed', 'bad'] };
 export const Desk = ({ role }) => {
