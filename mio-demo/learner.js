@@ -1,7 +1,7 @@
-import { html, useEffect, useRef, useState, useStore, Pic, Vid, Tag, Waves, Mark, Head, Demo } from './ui.js?v=7';
-import { read, write, patch } from './store.js?v=7';
-import { NAME, FIRST, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUIZ, MARKED, FINE, FRESH, CASES, clock, now } from './data.js?v=7';
-import { media, live, stopAll, openCamera, openMic, openScreen, isDark, faces, loadFaces, meter, speed, system } from './media.js?v=7';
+import { html, useEffect, useRef, useState, useStore, Pic, Vid, Tag, Waves, Mark, Head, Demo } from './ui.js?v=8';
+import { read, write, patch } from './store.js?v=8';
+import { NAME, FIRST, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUIZ, MARKED, FINE, FRESH, CASES, clock, now } from './data.js?v=8';
+import { media, live, stopAll, openCamera, openMic, openScreen, isDark, faces, loadFaces, meter, speed, system } from './media.js?v=8';
 
 const get = () => read('learner', FRESH), put = o => patch('learner', FRESH, o);
 const real = () => read('mode', 'sample') === 'real';
@@ -111,7 +111,7 @@ const Card = ({ c, s }) => {
 const Watch = ({ l }) => {
   const max = useRef(0);
   return html`<div class="stack" style="gap:16px"><h1>Watch this first</h1><p class="muted">73 seconds on what is recorded, how it is reviewed, and how to set up well. You need to finish it once before your first interview.</p>
-    <video class="film" src="media/rules.mp4" poster="media/poster.jpg" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
+    <video class="film" src="media/rules.mp4?v=8" poster="media/poster.jpg?v=8" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
       onTimeUpdate=${e => { const v = e.target; if (!v.seeking && v.currentTime <= max.current + 1.5) max.current = Math.max(max.current, v.currentTime); }}
       onSeeking=${e => { const v = e.target; if (!get().seen && v.currentTime > max.current + .6) v.currentTime = max.current; }}
       onEnded=${() => { if (!get().seen) log('Rules video watched to the end', { seen: true }); }}></video>

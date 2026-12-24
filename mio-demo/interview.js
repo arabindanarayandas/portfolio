@@ -1,11 +1,11 @@
-import { html, Pic, Vid, Tag, Demo, useEffect, useRef } from './ui.js?v=7';
-import { Presence } from './presence.js?v=7';
-import VOICE from './voice.js?v=7';
-import { Component } from './lib/preact.js?v=7';
-import { read, write, watch } from './store.js?v=7';
-import { NAME, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUESTIONS, clock, secs } from './data.js?v=7';
-import { media, live, openScreen, isDark, faces, loadFaces, meter, camShot, screenShot } from './media.js?v=7';
-import { endCase } from './learner.js?v=7';
+import { html, Pic, Vid, Tag, Demo, useEffect, useRef } from './ui.js?v=8';
+import { Presence } from './presence.js?v=8';
+import VOICE from './voice.js?v=8';
+import { Component } from './lib/preact.js?v=8';
+import { read, write, watch } from './store.js?v=8';
+import { NAME, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUESTIONS, clock, secs } from './data.js?v=8';
+import { media, live, openScreen, isDark, faces, loadFaces, meter, camShot, screenShot } from './media.js?v=8';
+import { endCase } from './learner.js?v=8';
 
 const MARKS = Array.from({ length: 27 }, (_, i) => ({ x: (i % 3) * 330 - 60 + (Math.floor(i / 3) % 2) * 120, y: Math.floor(i / 3) * 78 - 40 }));
 const EMPTY = { status: 'none', t: 0, exits: 0, q: 0, events: [], lines: [] };
