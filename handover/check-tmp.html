@@ -1,0 +1,11 @@
+<!DOCTYPE html><meta charset="utf-8"><title>check</title><meta name="robots" content="noindex"><pre id="o">running</pre><script src="shared.js"></script><script src="ai.js"></script><script src="github.js"></script><script>
+(async()=>{const o=[],t=async(n,f)=>{let r;try{r=await f()}catch(e){r='FAIL '+e.message}o.push(n+': '+r);document.getElementById('o').textContent=o.join('\n')};
+for(const k of['anthropic','openai','openrouter'])await t(k+' models',async()=>{const r=await fetch(AI.hosts[k]+'/models',{headers:AI.headers({kind:k,key:'not-a-key'})});return r.status+' '+(await r.text()).slice(0,130)});
+for(const [k,p] of[['anthropic','/messages'],['openai','/chat/completions'],['openrouter','/chat/completions']])await t(k+' post',async()=>{const r=await fetch(AI.hosts[k]+p,{method:'POST',headers:AI.headers({kind:k,key:'not-a-key'}),body:'{}'});return r.status+' '+(await r.text()).slice(0,130)});
+await t('openrouter key',async()=>(await fetch(AI.hosts.openrouter+'/key',{headers:AI.headers({kind:'openrouter',key:'x'})})).status);
+await t('openrouter exchange',async()=>{const r=await fetch(AI.hosts.openrouter+'/auth/keys',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:'x',code_verifier:'y',code_challenge_method:'S256'})});return r.status+' '+(await r.text()).slice(0,130)});
+await t('openrouter list',async()=>(await AI.list({kind:'openrouter',key:'x'})).slice(0,12).map(m=>m.id+' $'+m.cost.toFixed(2)+' max'+m.max).join(' | '));
+await t('github',async()=>{const r=await fetch('https://api.github.com/user',{headers:{authorization:'Bearer x','x-github-api-version':'2022-11-28',accept:'application/vnd.github+json'}});return r.status});
+await t('dns',async()=>DNS.look('auronara.com','A'));
+for(const d of['google.com','google.net','google.org','google.dev','google.app','google.ai','google.io','google.in','google.co.in','zzqx-handover-9281.com','zzqx-handover-9281.org','zzqx-handover-9281.dev','zzqx-handover-9281.ai','zzqx-handover-9281.io','zzqx-handover-9281.in'])await t('rdap '+d,()=>{const p=DNS.parse(d);return DNS.taken(p.base,p.tld)});
+o.push('DONE');document.getElementById('o').textContent=o.join('\n')})()</script>

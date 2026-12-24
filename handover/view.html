@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Handover</title><meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600&display=swap">
+<link rel="stylesheet" href="shared.css">
+<style>header{display:flex;gap:16px;justify-content:space-between;align-items:center;padding:14px max(4vw,16px);background:var(--ink);color:var(--on)}header b{font:600 19px "Space Grotesk",sans-serif}</style>
+</head><body>
+<header><b id="prod">Handover</b><span class="small" id="when"></span></header>
+<main id="main"><section id="work"><p>Opening…</p></section><section id="stage" hidden><div id="dev"></div><div class="tools" id="tools"></div></section></main>
+<script id="data" type="application/json">null</script>
+<script src="shared.js"></script>
+<script>
+(async () => {
+  const $ = i => document.getElementById(i);
+  let p = JSON.parse($('data').textContent);
+  try { if (!p && location.hash.length > 9) p = await unpack(location.hash.slice(1)); } catch (e) {}
+  if (!p || !p.plan) { $('work').innerHTML = '<h1>This link isn’t complete</h1><p>Part of it was cut off, which some chat apps do to long links. Ask for the file or a short link instead.</p>'; return; }
+  const P = p.plan, key = 'ho-done-' + (p.pub?.slug || P.title); let done = {}; try { done = JSON.parse(localStorage[key] || '{}'); } catch (e) {}
+  document.title = P.title; $('prod').textContent = p.product || 'Handover'; $('when').textContent = 'Shared ' + new Date(p.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+  const demo = new Demo($('dev')); $('stage').hidden = false; $('main').className = p.device === 'web' ? 'webbed' : 'phoned';
+  demo.load(htmlOf(p), p.device, { rules: rulesOf(p), nums: fakeNumbers(p), marks: true });
+  $('tools').innerHTML = `${P.questions.some(q => q.offline) ? '<label class="sw"><input type="checkbox" id="off">Turn off the internet</label>' : ''}<label class="sw p"><input type="checkbox" id="mk" checked>Mark what’s fake</label>`;
+  const ask = (t, b) => p.pub?.repo ? `https://github.com/${p.pub.repo}/issues/new?title=${encodeURIComponent(`[${P.title}] ${t}`)}&body=${encodeURIComponent(b)}` : '';
+  const draw = () => {
+    const o = openQuestions(p), t = tasksOf(p), iss = p.pub?.issues || {};
+    $('work').innerHTML = `<div style="display:grid;gap:10px"><h1>${esc(P.title)}</h1><p class="say">${esc(P.goal)}</p></div>
+    ${o.length ? `<div class="open"><h2>${o.length === 1 ? 'One question is' : o.length + ' questions are'} still open</h2>${o.map(q => `<div><b>${esc(q.q)}</b><p class="soft">The demo assumes: ${esc(optOf(p, q).label)}</p>${p.pub?.repo ? `<a class="alt" style="margin-top:8px" target="_blank" rel="noopener" href="${esc(ask(q.q, 'The demo assumes: ' + optOf(p, q).label + '\n\nMy suggestion: '))}">Suggest an answer</a>` : ''}</div>`).join('')}</div>` : ''}
+    <div class="box"><h2>What’s fake in the demo</h2><p>The screens, the words and the rules are what to build. These parts only look real.</p><div class="fk">${P.fakes.map((f, i) => `<button data-s="${esc(f.screen)}"><i>${i + 1}</i><span><b>${esc(f.what)}.</b> ${esc(f.really)}</span></button>`).join('')}</div></div>
+    ${o.length < P.questions.length ? `<div class="box"><h2>What’s decided</h2><dl>${P.questions.filter(q => isDecided(p, q)).map(q => `<div><dt>${esc(q.q)}</dt><dd>${esc(answerText(p, q))}</dd></div>`).join('')}</dl></div>` : ''}
+    <div class="box" style="gap:0"><h2>Tasks</h2><p class="soft" style="margin:6px 0 12px">${t.filter(x => done[x.id]).length} of ${t.length} done. Ticks stay in your browser.</p>${t.map(x => `<div class="tk"><input type="checkbox" id="t-${esc(x.id)}" data-t="${esc(x.id)}"${done[x.id] ? ' checked' : ''}><label for="t-${esc(x.id)}"><b>${esc(x.title)}</b><span class="soft small">${esc(x.detail)}</span></label>${iss[x.id] ? `<a class="small" style="margin-inline-start:auto" target="_blank" rel="noopener" href="https://github.com/${esc(p.pub.taskRepo)}/issues/${+iss[x.id]}">#${+iss[x.id]}</a>` : ''}</div>`).join('')}</div>
+    <div class="box"><h2>Take it into your tools</h2><p>The brief holds the goal, rules, fake parts and tasks as text, ready for your notes or an AI coding tool.</p><div class="row"><button class="go" id="cb">Copy the brief</button><button class="alt" id="cc">Copy the demo’s code</button>${p.pub?.repo ? `<a class="alt" target="_blank" rel="noopener" href="${esc(ask('', ''))}">Ask a question</a>` : ''}</div></div>`;
+  };
+  draw();
+  const copy = (b, s) => { const w = b.textContent; navigator.clipboard.writeText(s).then(() => b.textContent = 'Copied', () => b.textContent = 'Copying is blocked here').then(() => setTimeout(() => b.textContent = w, 1600)); };
+  document.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.s) { $('mk').checked = true; demo.set({ marks: true, offline: false }); demo.set({ screen: b.dataset.s }); if (innerWidth < 691) $('stage').scrollIntoView(); } if (b.id === 'cb') copy(b, briefOf(p)); if (b.id === 'cc') copy(b, htmlOf(p)); });
+  document.addEventListener('change', e => { const t = e.target; if (t.id === 'off') demo.set({ offline: t.checked }); if (t.id === 'mk') demo.set({ marks: t.checked }); if (t.dataset.t) { done[t.dataset.t] = t.checked; try { localStorage[key] = JSON.stringify(done); } catch (e) {} draw(); $(t.id)?.focus(); } });
+})();
+</script></body></html>

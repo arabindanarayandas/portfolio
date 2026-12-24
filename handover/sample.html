@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><title>Marigold</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@600&display=swap">
+<style>
+*{box-sizing:border-box}html,body{height:100%;margin:0}body{background:#fff8e6;color:#23301f;font:15px/1.4 Inter,system-ui,sans-serif;overflow:auto;scrollbar-width:none}
+button{font:inherit;cursor:pointer}:focus-visible{outline:3px solid #23301f;outline-offset:2px}
+#app{min-height:100%;display:flex;flex-direction:column}
+.top{background:#ffc531;padding:14px 18px 0}.t{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:12px}
+h1{font:600 24px/1.1 "Space Grotesk",sans-serif;margin:0;width:fit-content}.top svg{display:block;width:100%;margin-top:4px}.s{padding-bottom:16px}
+.back{background:none;border:0;padding:0 8px 0 0;min-height:44px;font-weight:600;display:block;color:inherit}
+main{padding:16px 18px 22px;display:grid;gap:12px;align-content:start;flex:1}.d{font:600 21px "Space Grotesk",sans-serif;display:block}
+.a,.b{border-radius:12px;min-height:46px;border:2px solid #1f5130;background:none;color:#1f5130;font-weight:600;padding:8px 10px;width:100%}.a{background:#1f5130;color:#fff}.a:disabled{background:#6f7f71;border-color:#6f7f71;cursor:default}
+.l{background:none;border:0;text-decoration:underline;min-height:44px;color:#5c4a12}
+.c{display:grid;grid-template-columns:48px 1fr 48px;align-items:center;text-align:center}.c button{height:48px;border-radius:50%;border:0;background:#ffe39a;font-size:24px;color:inherit}.c button:disabled{opacity:.35}.c b{font:600 26px "Space Grotesk",sans-serif}
+.n{padding:10px 12px;background:#fff;border-radius:10px;font-size:14px}.w{background:#ffdcd2}
+</style></head><body><div id="app"></div>
+<script>
+const S = { view: 'home', weeks: 2, tried: false, queued: false }, app = document.getElementById('app'), R = id => handover.rule(id);
+const MAX = () => +R('max').slice(1), sat = n => new Date(2027, 0, 9 + 7 * n), M = ['Jan', 'Feb', 'Mar', 'Apr'], f = (d, w) => w + ' ' + d.getDate() + ' ' + M[d.getMonth()];
+const first = () => R('late') === 'refund' ? 0 : 1, back = () => sat(first() + S.weeks), wk = n => n + (n === 1 ? ' week' : ' weeks'), rs = n => '₹' + n.toLocaleString('en-IN');
+const remind = () => { const d = back(), t = new Date(d); t.setDate(d.getDate() - 2); return { two: 'We’ll remind you on ' + f(t, 'Thu') + '.', day: 'We’ll remind you on the morning of ' + f(d, 'Sat') + '.', no: '' }[R('rem')]; };
+const pay = () => { const r = R('late') === 'refund', n = S.weeks - r, w = r ? (n === 1 ? 'the other week' : 'the other ' + n + ' weeks') : (n === 1 ? 'this week' : 'these ' + n + ' weeks'); return !n ? 'Nothing else to pay while you’re paused.' : R('pay') === 'none' ? 'You won’t be charged for ' + w + '.' : 'You’ll be charged as usual for ' + w + ' and get ' + rs(649 * n) + ' back as credit.'; };
+const crate = '<svg viewBox="0 0 264 118" role="img" aria-label="A crate of vegetables"><path d="M48 60C30 20 52 4 66 30 70 2 96 4 90 34 112 12 124 32 104 62z" fill="#2f7a3f"/><path d="M66 60C62 40 66 26 68 18M88 60C90 46 92 40 96 32" stroke="#8fc46b" stroke-width="3" fill="none"/><path d="M196 66 218 14C224 4 236 10 232 20L214 68z" fill="#f07b1d"/><path d="M226 10c-2-8 2-10 4-10m0 12c4-8 10-8 12-6" stroke="#2f7a3f" stroke-width="4" fill="none"/><path d="M150 64c-6-34 14-54 30-46 18 10 14 32 10 48z" fill="#5a2a63"/><path d="M164 20c6-12 20-10 24 2-8 2-14 4-24-2z" fill="#2f7a3f"/><circle cx="124" cy="52" r="22" fill="#d9372a"/><path d="M116 32l8 6 9-6-4 9h-10z" fill="#2f7a3f"/><circle cx="117" cy="46" r="5" fill="#ee7a66"/><path d="M28 58h208v60H28z" fill="#b9793a"/><path d="M28 58h208v8H28zM28 86h208v6H28z" fill="#8f5826"/><path d="M28 58h14v60H28zM222 58h14v60h-14z" fill="#d29552"/></svg>';
+const bar = '<div class="t"><span>9:41</span><span>Marigold</span></div>';
+function draw() {
+  S.weeks = Math.min(S.weeks, MAX()); const off = handover.offline, net = R('net'); if (!off) { S.tried = false; S.queued = false; }
+  if (S.view === 'home') app.innerHTML = `<div class="top">${bar}<h1 data-fake="meera">Hi Meera</h1>${crate}</div><main><div>Your next box<span class="d">Saturday 9 January</span>Family veg box, ${rs(649)}</div><button class="a" data-go="soon">Change items</button><button class="b" data-go="pick">Pause deliveries</button><button class="l" data-go="soon">Cancel my plan</button></main>`;
+  else if (S.view === 'soon') app.innerHTML = `<div class="top s">${bar}<button class="back" data-go="home">Back</button><h1>Same as today</h1></div><main><p style="margin:0">This part of the app doesn’t change.</p><button class="b" data-go="home">Go back</button></main>`;
+  else if (S.view === 'pick') { const l = R('late'), stop = off && net === 'block'; app.innerHTML = `<div class="top s">${bar}<button class="back" data-go="home">Back</button><h1>Pause deliveries</h1></div><main>
+    ${off ? `<div class="n w">${S.tried ? '<b>Not saved.</b> You’re offline, so your boxes are still coming. Try again.' : stop ? '<b>You’re offline.</b> Connect to pause your boxes.' : '<b>You’re offline.</b>'}</div>` : ''}
+    <div class="c"><button data-n="-1" aria-label="Fewer weeks" ${S.weeks < 2 ? 'disabled' : ''}>−</button><b>${wk(S.weeks)}</b><button data-n="1" aria-label="More weeks" ${S.weeks >= MAX() ? 'disabled' : ''}>+</button></div>
+    <div style="text-align:center;font-size:14px">You can pause for up to ${MAX()} weeks.</div>
+    <div class="n">${l === 'refund' ? `Your box on 9 Jan stops too. We’ll refund ${rs(649)}.` : 'Your box on 9 Jan is being packed, so it will still come.' + (l === 'call' ? ' Call us if you need to stop it.' : '')}</div>
+    <div class="n"><b>Boxes start again ${f(back(), 'Sat')}</b></div><div class="n" data-fake="pay">${pay()}</div>
+    <button class="a" data-fake="save" data-go="save" ${stop ? 'disabled' : ''}>${S.tried ? 'Try again' : 'Pause for ' + wk(S.weeks)}</button></main>`; }
+  else app.innerHTML = `<div class="top s">${bar}<h1 style="margin-top:20px">${S.queued ? 'Almost done' : 'Your boxes are paused'}</h1></div><main>${S.queued ? '<div class="n w"><b>Saved on this phone.</b> We’ll send it when you’re back online.</div>' : ''}<div>Next box<span class="d">${f(back(), 'Saturday')}</span></div><div class="n">Paused for ${wk(S.weeks)}, from ${f(sat(first()), 'Sat')}.</div><div class="n">${pay()}</div>${remind() ? `<div class="n" data-fake="msg">${remind()}</div>` : '<div class="n">Boxes start again by themselves.</div>'}<button class="b" data-go="home">Start my boxes again</button></main>`;
+}
+app.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const g = b.dataset.go;
+  if (b.dataset.n) { S.weeks += +b.dataset.n; draw(); app.querySelector(`[data-n="${b.dataset.n}"]:not(:disabled)`)?.focus(); return; }
+  if (g === 'save') { if (handover.offline && R('net') === 'retry') S.tried = true; else { S.queued = handover.offline; S.view = 'done'; } } else { S.view = g; S.tried = false; }
+  draw(); scrollTo(0, 0); });
+handover.onChange(draw);
+handover.onScreen(s => { S.tried = s === 'notsaved'; S.queued = s === 'done' && handover.offline; S.view = s === 'notsaved' ? 'pick' : s; if (s === 'pick' && !handover.offline) S.weeks = 2; draw(); scrollTo(0, 0); });
+</script></body></html>
