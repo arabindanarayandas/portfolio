@@ -1,11 +1,16 @@
-<!DOCTYPE html><meta charset="utf-8"><title>check</title><meta name="robots" content="noindex"><pre id="o">running</pre><script src="shared.js"></script><script src="ai.js"></script><script src="github.js"></script><script>
-(async()=>{const o=[],t=async(n,f)=>{let r;try{r=await f()}catch(e){r='FAIL '+e.message}o.push(n+': '+r);document.getElementById('o').textContent=o.join('\n')};
-for(const k of['anthropic','openai','openrouter'])await t(k+' models',async()=>{const r=await fetch(AI.hosts[k]+'/models',{headers:AI.headers({kind:k,key:'not-a-key'})});return r.status+' '+(await r.text()).slice(0,130)});
-for(const [k,p] of[['anthropic','/messages'],['openai','/chat/completions'],['openrouter','/chat/completions']])await t(k+' post',async()=>{const r=await fetch(AI.hosts[k]+p,{method:'POST',headers:AI.headers({kind:k,key:'not-a-key'}),body:'{}'});return r.status+' '+(await r.text()).slice(0,130)});
-await t('openrouter key',async()=>(await fetch(AI.hosts.openrouter+'/key',{headers:AI.headers({kind:'openrouter',key:'x'})})).status);
-await t('openrouter exchange',async()=>{const r=await fetch(AI.hosts.openrouter+'/auth/keys',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code:'x',code_verifier:'y',code_challenge_method:'S256'})});return r.status+' '+(await r.text()).slice(0,130)});
-await t('openrouter list',async()=>(await AI.list({kind:'openrouter',key:'x'})).slice(0,12).map(m=>m.id+' $'+m.cost.toFixed(2)+' max'+m.max).join(' | '));
-await t('github',async()=>{const r=await fetch('https://api.github.com/user',{headers:{authorization:'Bearer x','x-github-api-version':'2022-11-28',accept:'application/vnd.github+json'}});return r.status});
-await t('dns',async()=>DNS.look('auronara.com','A'));
-for(const d of['google.com','google.net','google.org','google.dev','google.app','google.ai','google.io','google.in','google.co.in','zzqx-handover-9281.com','zzqx-handover-9281.org','zzqx-handover-9281.dev','zzqx-handover-9281.ai','zzqx-handover-9281.io','zzqx-handover-9281.in'])await t('rdap '+d,()=>{const p=DNS.parse(d);return DNS.taken(p.base,p.tld)});
+<!DOCTYPE html><meta charset="utf-8"><title>check</title><meta name="robots" content="noindex"><pre id="o">running</pre><script>
+(async()=>{const o=[],t=async(n,u,i)=>{let r;try{const x=await fetch(u,i);r=x.status+' '+(await x.text()).slice(0,160)}catch(e){r='FAIL '+e.message}o.push(n+': '+r);document.getElementById('o').textContent=o.join('\n')};
+const J={'content-type':'application/json'},A={authorization:'Bearer x'},b=JSON.stringify({model:'anthropic/claude-sonnet-5.6',messages:[{role:'user',content:'hi'}],stream:true,max_tokens:5}),C='https://openrouter.ai/api/v1/';
+await t('A or chat no title',C+'chat/completions',{method:'POST',headers:{...J,...A},body:b});
+await t('B or chat xtitle',C+'chat/completions',{method:'POST',headers:{...J,...A,'X-Title':'Handover'},body:b});
+await t('C or chat ortitle',C+'chat/completions',{method:'POST',headers:{...J,...A,'X-OpenRouter-Title':'Handover'},body:b});
+await t('D or chat no auth',C+'chat/completions',{method:'POST',headers:J,body:b});
+await t('E or responses',C+'responses',{method:'POST',headers:{...J,...A},body:JSON.stringify({model:'anthropic/claude-sonnet-5.6',input:'hi'})});
+await t('F or messages',C+'messages',{method:'POST',headers:{...J,...A},body:b});
+const N='https://api.anthropic.com/v1/',H={'x-api-key':'x','anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'};
+await t('G an models',N+'models',{headers:H});
+await t('H an models no danger',N+'models',{headers:{'x-api-key':'x','anthropic-version':'2023-06-01'}});
+await t('I an messages',N+'messages',{method:'POST',headers:{...H,...J},body:b});
+await t('J an nocors',N+'models',{mode:'no-cors'});
+await t('K or nocors',C+'chat/completions',{mode:'no-cors',method:'POST',body:'x'});
 o.push('DONE');document.getElementById('o').textContent=o.join('\n')})()</script>
