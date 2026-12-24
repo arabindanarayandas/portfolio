@@ -1,8 +1,8 @@
 // 250 dummy interviews, so the reviewer page shows what a cohort of this size feels like. Nobody here is real.
-import { read, write } from './store.js?v=9';
-import { useStore } from './ui.js?v=9';
-import { LIMITS } from './lanes.js?v=9';
-import { QUESTIONS, FOLLOW } from './data.js?v=9';
+import { read, write } from './store.js?v=10';
+import { useStore } from './ui.js?v=10';
+import { LIMITS } from './lanes.js?v=10';
+import { QUESTIONS, FOLLOW } from './data.js?v=10';
 const M = ['Java Fundamentals Verbal Debugging Interview', 'Java OOP Design Conversation', 'Java Feature Triage Interview', 'Enterprise Java Request Flow Interview'];
 const pair = (id, w) => { const q = QUESTIONS.find(x => x.id === id); return { q: FOLLOW[id].q, first: q.a, second: w ? FOLLOW[id].w : FOLLOW[id].a }; };
 const exit = (s, secs, o) => ({ type: 'exit', s, secs, what: `Left the interview window for ${secs} seconds.`, cam: 'exit', ...o });

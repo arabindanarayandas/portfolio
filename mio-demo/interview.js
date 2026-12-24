@@ -1,11 +1,11 @@
-import { html, Pic, Vid, Tag, Demo, useEffect, useRef } from './ui.js?v=9';
-import { Presence } from './presence.js?v=9';
-import VOICE from './voice.js?v=9';
-import { Component } from './lib/preact.js?v=9';
-import { read, write, watch } from './store.js?v=9';
-import { NAME, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUESTIONS, FOLLOW, clock, secs } from './data.js?v=9';
-import { media, live, openScreen, isDark, faces, loadFaces, meter, camShot, screenShot } from './media.js?v=9';
-import { conclude } from './learner.js?v=9';
+import { html, Pic, Vid, Tag, Demo, useEffect, useRef } from './ui.js?v=10';
+import { Presence } from './presence.js?v=10';
+import VOICE from './voice.js?v=10';
+import { Component } from './lib/preact.js?v=10';
+import { read, write, watch } from './store.js?v=10';
+import { NAME, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUESTIONS, FOLLOW, clock, secs } from './data.js?v=10';
+import { media, live, openScreen, isDark, faces, loadFaces, meter, camShot, screenShot } from './media.js?v=10';
+import { conclude } from './learner.js?v=10';
 
 const MARKS = Array.from({ length: 27 }, (_, i) => ({ x: (i % 3) * 330 - 60 + (Math.floor(i / 3) % 2) * 120, y: Math.floor(i / 3) * 78 - 40 }));
 const EMPTY = { kind: 'main', answered: [], ask: [], weak: false, status: 'none', t: 0, exits: 0, q: 0, events: [], lines: [] };
@@ -170,7 +170,7 @@ export class Interview extends Component {
       scr: { g: ['bad', 'Interview paused'], t: 'Your screen is no longer shared', d: 'The clock is stopped and this moment is marked. Share your entire screen to continue. ' + ask, a: 'Share my screen again' },
       mic: { g: ['warn', 'Interview paused'], t: 'We cannot hear you', d: 'The clock is stopped and this does not count against you. Check that you are not on mute.', a: 'Test microphone again' },
       net: { g: ['warn', 'Interview paused'], t: 'Your connection dropped', d: 'This does not count against you. We are reconnecting, and Mio will pick up where you stopped.', a: 'Reconnect' },
-      end: open ? { g: ['warn', 'Not finished yet'], t: 'You have questions left', d: 'If you stop now, a person will look at your interview.', a: 'Keep going', b: 'Stop the follow-up', f: () => this.finish() } : this.follow ? { g: ['info', clock(s.t)], t: 'Finish the follow-up?', d: 'You will not be able to add to your answers after this.', a: 'Finish', fa: () => this.finish(), b: 'Keep going', f: () => this.fix() } : short ? { g: ['warn', clock(s.t) + ' so far'], t: 'Too short to be scored', d: 'An interview needs at least 10 minutes to get a score. Would you like to keep going?', a: 'Keep going', b: 'Leave without a score', f: () => this.finish() } : { g: ['info', clock(s.t)], t: 'Finish this interview?', d: 'You will not be able to add to your answers after this.', a: 'Submit interview', fa: () => this.finish(), b: 'Keep going', f: () => this.fix() } }[s.modal];
+      end: open ? { g: ['warn', 'Not finished yet'], t: 'You have questions left', d: 'If you stop now, a human reviewer will look at your interview.', a: 'Keep going', b: 'Stop the follow-up', f: () => this.finish() } : this.follow ? { g: ['info', clock(s.t)], t: 'Finish the follow-up?', d: 'You will not be able to add to your answers after this.', a: 'Finish', fa: () => this.finish(), b: 'Keep going', f: () => this.fix() } : short ? { g: ['warn', clock(s.t) + ' so far'], t: 'Too short to be scored', d: 'An interview needs at least 10 minutes to get a score. Would you like to keep going?', a: 'Keep going', b: 'Leave without a score', f: () => this.finish() } : { g: ['info', clock(s.t)], t: 'Finish this interview?', d: 'You will not be able to add to your answers after this.', a: 'Submit interview', fa: () => this.finish(), b: 'Keep going', f: () => this.fix() } }[s.modal];
   }
   render(_, s) {
     if (s.phase === 'none') return html`<div class="dark" style="position:fixed"><div class="orb"><${Presence} read=${() => ({ mode: 'pause', level: 0 })} /></div><h1>No interview is open</h1><p>Start it from the learner page.</p></div>`;

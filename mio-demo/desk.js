@@ -1,7 +1,7 @@
-import { html, useState, useEffect, useStore, Pic, Tag, Head, Demo } from './ui.js?v=9';
-import { write } from './store.js?v=9';
-import { LEVELS, clock } from './data.js?v=9';
-import { useRows, putRow } from './rows.js?v=9';
+import { html, useState, useEffect, useStore, Pic, Tag, Head, Demo } from './ui.js?v=10';
+import { write } from './store.js?v=10';
+import { LEVELS, clock } from './data.js?v=10';
+import { useRows, putRow } from './rows.js?v=10';
 const ST = { waiting: ['To review', 'warn'], cleared: ['Released', 'good'], sent: ['With client', 'info'], kept: ['Score kept', 'good'], void: ['Marked invalid', 'bad'], follow: ['Waiting for learner', 'warn'], passed: ['Released', 'good'], auto: ['Released', 'good'] };
 const SC = { waiting: ['Score on hold', 'warn'], sent: ['Score on hold', 'warn'], follow: ['Score on hold', 'warn'], void: ['Score removed', 'bad'] };
 const LANE = { red: 'Red', amber: 'Amber', green: 'Green' };

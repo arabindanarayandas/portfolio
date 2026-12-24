@@ -1,11 +1,11 @@
-import { html, useEffect, useState } from './ui.js?v=9';
-import { render } from './lib/preact.js?v=9';
-import { read, write } from './store.js?v=9';
-import { canReal, system } from './media.js?v=9';
-import { startOver } from './ui.js?v=9';
-import { Learner } from './learner.js?v=9';
-import { Interview } from './interview.js?v=9';
-import { Desk } from './desk.js?v=9';
+import { html, useEffect, useState } from './ui.js?v=10';
+import { render } from './lib/preact.js?v=10';
+import { read, write } from './store.js?v=10';
+import { canReal, system } from './media.js?v=10';
+import { startOver } from './ui.js?v=10';
+import { Learner } from './learner.js?v=10';
+import { Interview } from './interview.js?v=10';
+import { Desk } from './desk.js?v=10';
 
 const Home = () => {
   const real = canReal() && !system().phone, start = mode => { startOver(); write('mode', mode); location.hash = 'learner'; }, going = !!read('learner', null);

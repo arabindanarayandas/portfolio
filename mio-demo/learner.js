@@ -1,9 +1,9 @@
-import { html, useEffect, useRef, useState, useStore, Pic, Vid, Tag, Waves, Mark, Head, Demo } from './ui.js?v=9';
-import { read, write, patch } from './store.js?v=9';
-import { sort, LIMITS } from './lanes.js?v=9';
-import { Presence } from './presence.js?v=9';
-import { NAME, FIRST, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUESTIONS, FOLLOW, QUIZ, MARKED, FINE, FRESH, SCORE, clock, now } from './data.js?v=9';
-import { media, live, stopAll, openCamera, openMic, openScreen, isDark, faces, loadFaces, meter, speed, system } from './media.js?v=9';
+import { html, useEffect, useRef, useState, useStore, Pic, Vid, Tag, Waves, Mark, Head, Demo } from './ui.js?v=10';
+import { read, write, patch } from './store.js?v=10';
+import { sort, LIMITS } from './lanes.js?v=10';
+import { Presence } from './presence.js?v=10';
+import { NAME, FIRST, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUESTIONS, FOLLOW, QUIZ, MARKED, FINE, FRESH, SCORE, clock, now } from './data.js?v=10';
+import { media, live, stopAll, openCamera, openMic, openScreen, isDark, faces, loadFaces, meter, speed, system } from './media.js?v=10';
 
 const get = () => read('learner', FRESH), put = o => patch('learner', FRESH, o);
 const real = () => read('mode', 'sample') === 'real';
@@ -113,7 +113,7 @@ const Card = ({ c, s }) => {
 const Watch = ({ l }) => {
   const max = useRef(0);
   return html`<div class="stack" style="gap:16px"><h1>Watch this first</h1><p class="muted">73 seconds on what is recorded, how it is reviewed, and how to set up well. You need to finish it once before your first interview.</p>
-    <video class="film" src="media/rules.mp4?v=9" poster="media/poster.jpg?v=9" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
+    <video class="film" src="media/rules.mp4?v=10" poster="media/poster.jpg?v=10" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
       onTimeUpdate=${e => { const v = e.target; if (!v.seeking && v.currentTime <= max.current + 1.5) max.current = Math.max(max.current, v.currentTime); }}
       onSeeking=${e => { const v = e.target; if (!get().seen && v.currentTime > max.current + .6) v.currentTime = max.current; }}
       onEnded=${() => { if (!get().seen) log('Rules video watched to the end', { seen: true }); }}></video>
@@ -131,7 +131,7 @@ const Rules = ({ l }) => {
     <section class="alarm"><h2>Your recording will be reviewed by AI and human reviewers</h2><div>An AI reviewer goes through it, and a human reviewer steps in wherever necessary. If it shows outside help, your score goes on hold and the clip goes to your company with your name on it. They can mark this interview invalid. You would then start again with new questions.</div></section>
     <div class="two"><div><h2 style="color:#A82A32">What gets marked</h2><ul>${MARKED.map(t => html`<li key=${t}><${Mark} /><span>${t}</span></li>`)}</ul></div><div><h2 style="color:#0A6B4B">What is completely fine</h2><ul>${FINE.map(t => html`<li key=${t}><${Mark} ok /><span>${t}</span></li>`)}</ul></div></div>
     <div class="stack" style="gap:8px"><h2 style="font-weight:700">If you leave the interview window</h2><div class="ladder"><div class="warn"><b>Once</b>A warning</div><div style="background:#FBD9C0;color:#6B2A00"><b>Twice</b>Final warning</div><div style="background:#A82A32;color:#FFF"><b>Third time</b>Interview ends</div></div></div>
-    <div class="stack" style="gap:8px"><h2 style="font-weight:700">After your interview</h2><div class="after"><div class="good"><b>Nothing unusual</b>Your score is released.</div><div class="warn"><b>Something is unclear</b>Mio asks you to explain some answers again. It takes about 5 minutes.</div><div class="bad"><b>Clear outside help</b>Your score goes on hold and a person checks.</div></div></div>
+    <div class="stack" style="gap:8px"><h2 style="font-weight:700">After your interview</h2><div class="after"><div class="good"><b>Nothing unusual</b>Your score is released.</div><div class="warn"><b>Something is unclear</b>Mio asks you to explain some answers again. It takes about 5 minutes.</div><div class="bad"><b>Clear outside help</b>Your score goes on hold and a human reviewer checks.</div></div></div>
     <div class="stack" style="gap:14px"><h2 style="font-weight:700">Two quick questions</h2>${QUIZ.map((q, i) => { const a = l.quiz[i]; return html`<div key=${i} class="stack" style="gap:8px"><div style="font-weight:500">${q.t}</div><div class="opts">${q.o.map((t, k) => html`<button key=${k} type="button" aria-pressed=${a === k} class=${'opt' + (a === k ? (k === q.ok ? ' good' : ' bad') : '')} onClick=${() => put({ quiz: { ...get().quiz, [i]: k } })}>${t}</button>`)}</div>${a !== undefined && html`<div role="status" class="s" style=${{ color: a === q.ok ? '#0A6B4B' : '#A82A32' }}>${a === q.ok ? q.yes : q.no}</div>`}</div>`; })}</div>
     <section class="signbox stack" style="gap:12px"><h2 style="font-weight:700">Sign your interview</h2><div>I will answer on my own. No other person, no notes, no phone and no AI tool will help me.</div><label>Type your full name: ${NAME}<input type="text" value=${l.sign} autocomplete="off" spellcheck="false" onInput=${e => put({ sign: e.target.value })} /></label></section>
     <label class="tick"><input type="checkbox" checked=${l.agreed} onChange=${e => put({ agreed: e.target.checked })} />I understand and agree to the interview rules & proctoring requirements.</label>
@@ -205,7 +205,7 @@ const Done = ({ l }) => {
     d = { auto: { g: ['good', 'Score released'], t: 'Your score is released', d: mine.events.length ? 'A small moment was marked. It stays on your record, and it did not hold your score.' : 'Nothing was marked in your interview.', score: 1, why: mine.events.length },
       follow: { g: ['warn', 'One more step'], t: 'Mio would like to hear more', d: 'A moment in your interview was unclear. Mio will ask about ' + (mine.ask || []).length + ' of your answers again. Explain them in your own words. It takes about 5 minutes, and your score is released right after if your answers match.', why: 1, a: 'Start the follow-up', f: follow, cam: 1 },
       passed: { g: ['good', 'Score released'], t: 'Your score is released', d: 'Your follow-up matched what you said in the interview. Thank you for taking the time.', score: 1 },
-      waiting: { g: ['warn', 'Score on hold'], t: third ? 'Your interview has ended' : F ? 'Your follow-up is submitted' : 'Your interview is submitted', d: (third ? 'You left the interview window three times. ' : F ? 'Some questions are still open after your follow-up. ' : 'Something was marked that a person needs to check. ') + 'Your score is on hold until that is done. Nothing has been decided yet.', s: step(['In progress', 'warn'], ['Only if confirmed', 'calm'], ['By email and here', 'calm']), why: 1 },
+      waiting: { g: ['warn', 'Score on hold'], t: third ? 'Your interview has ended' : F ? 'Your follow-up is submitted' : 'Your interview is submitted', d: (third ? 'You left the interview window three times. ' : F ? 'Some questions are still open after your follow-up. ' : 'Something was marked that a human reviewer needs to check. ') + 'Your score is on hold until that is done. Nothing has been decided yet.', s: step(['In progress', 'warn'], ['Only if confirmed', 'calm'], ['By email and here', 'calm']), why: 1 },
       cleared: { g: ['good', 'Score released'], t: 'Your score is released', d: 'Trumio looked at the marked moments and found no concern.', score: 1 },
       sent: { g: ['warn', 'Score on hold'], t: 'Your company is deciding', d: 'Trumio reviewed the recording and shared what it shows. Your company makes the final decision.', s: step(['Done', 'good'], ['In progress', 'warn'], ['By email and here', 'calm']), why: 1 },
       kept: { g: ['good', 'Score released'], t: 'Your score stands', d: 'Your company looked at the evidence and kept your score.', score: 1 },
