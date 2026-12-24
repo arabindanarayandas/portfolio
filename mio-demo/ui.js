@@ -1,7 +1,7 @@
-import { html, useEffect, useRef, useState } from './lib/preact.js?v=8';
-import PICS from './pictures.js?v=8';
-import { watch, read, write, wipe } from './store.js?v=8';
-import { stopAll } from './media.js?v=8';
+import { html, useEffect, useRef, useState } from './lib/preact.js?v=9';
+import PICS from './pictures.js?v=9';
+import { watch, read, write, wipe } from './store.js?v=9';
+import { stopAll } from './media.js?v=9';
 export { html, useEffect, useRef, useState };
 
 export const useStore = (k, d) => { const [, go] = useState(0); useEffect(() => watch(x => { if (x === k || x === '*') go(n => n + 1); }), [k]); return read(k, d); };

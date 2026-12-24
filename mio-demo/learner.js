@@ -1,7 +1,9 @@
-import { html, useEffect, useRef, useState, useStore, Pic, Vid, Tag, Waves, Mark, Head, Demo } from './ui.js?v=8';
-import { read, write, patch } from './store.js?v=8';
-import { NAME, FIRST, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUIZ, MARKED, FINE, FRESH, CASES, clock, now } from './data.js?v=8';
-import { media, live, stopAll, openCamera, openMic, openScreen, isDark, faces, loadFaces, meter, speed, system } from './media.js?v=8';
+import { html, useEffect, useRef, useState, useStore, Pic, Vid, Tag, Waves, Mark, Head, Demo } from './ui.js?v=9';
+import { read, write, patch } from './store.js?v=9';
+import { sort, LIMITS } from './lanes.js?v=9';
+import { Presence } from './presence.js?v=9';
+import { NAME, FIRST, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUESTIONS, FOLLOW, QUIZ, MARKED, FINE, FRESH, SCORE, clock, now } from './data.js?v=9';
+import { media, live, stopAll, openCamera, openMic, openScreen, isDark, faces, loadFaces, meter, speed, system } from './media.js?v=9';
 
 const get = () => read('learner', FRESH), put = o => patch('learner', FRESH, o);
 const real = () => read('mode', 'sample') === 'real';
@@ -111,7 +113,7 @@ const Card = ({ c, s }) => {
 const Watch = ({ l }) => {
   const max = useRef(0);
   return html`<div class="stack" style="gap:16px"><h1>Watch this first</h1><p class="muted">73 seconds on what is recorded, how it is reviewed, and how to set up well. You need to finish it once before your first interview.</p>
-    <video class="film" src="media/rules.mp4?v=8" poster="media/poster.jpg?v=8" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
+    <video class="film" src="media/rules.mp4?v=9" poster="media/poster.jpg?v=9" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
       onTimeUpdate=${e => { const v = e.target; if (!v.seeking && v.currentTime <= max.current + 1.5) max.current = Math.max(max.current, v.currentTime); }}
       onSeeking=${e => { const v = e.target; if (!get().seen && v.currentTime > max.current + .6) v.currentTime = max.current; }}
       onEnded=${() => { if (!get().seen) log('Rules video watched to the end', { seen: true }); }}></video>
@@ -129,12 +131,13 @@ const Rules = ({ l }) => {
     <section class="alarm"><h2>Your recording will be reviewed by AI and human reviewers</h2><div>An AI reviewer goes through it, and a human reviewer steps in wherever necessary. If it shows outside help, your score goes on hold and the clip goes to your company with your name on it. They can mark this interview invalid. You would then start again with new questions.</div></section>
     <div class="two"><div><h2 style="color:#A82A32">What gets marked</h2><ul>${MARKED.map(t => html`<li key=${t}><${Mark} /><span>${t}</span></li>`)}</ul></div><div><h2 style="color:#0A6B4B">What is completely fine</h2><ul>${FINE.map(t => html`<li key=${t}><${Mark} ok /><span>${t}</span></li>`)}</ul></div></div>
     <div class="stack" style="gap:8px"><h2 style="font-weight:700">If you leave the interview window</h2><div class="ladder"><div class="warn"><b>Once</b>A warning</div><div style="background:#FBD9C0;color:#6B2A00"><b>Twice</b>Final warning</div><div style="background:#A82A32;color:#FFF"><b>Third time</b>Interview ends</div></div></div>
+    <div class="stack" style="gap:8px"><h2 style="font-weight:700">After your interview</h2><div class="after"><div class="good"><b>Nothing unusual</b>Your score is released.</div><div class="warn"><b>Something is unclear</b>Mio asks you to explain some answers again. It takes about 5 minutes.</div><div class="bad"><b>Clear outside help</b>Your score goes on hold and a person checks.</div></div></div>
     <div class="stack" style="gap:14px"><h2 style="font-weight:700">Two quick questions</h2>${QUIZ.map((q, i) => { const a = l.quiz[i]; return html`<div key=${i} class="stack" style="gap:8px"><div style="font-weight:500">${q.t}</div><div class="opts">${q.o.map((t, k) => html`<button key=${k} type="button" aria-pressed=${a === k} class=${'opt' + (a === k ? (k === q.ok ? ' good' : ' bad') : '')} onClick=${() => put({ quiz: { ...get().quiz, [i]: k } })}>${t}</button>`)}</div>${a !== undefined && html`<div role="status" class="s" style=${{ color: a === q.ok ? '#0A6B4B' : '#A82A32' }}>${a === q.ok ? q.yes : q.no}</div>`}</div>`; })}</div>
     <section class="signbox stack" style="gap:12px"><h2 style="font-weight:700">Sign your interview</h2><div>I will answer on my own. No other person, no notes, no phone and no AI tool will help me.</div><label>Type your full name: ${NAME}<input type="text" value=${l.sign} autocomplete="off" spellcheck="false" onInput=${e => put({ sign: e.target.value })} /></label></section>
     <label class="tick"><input type="checkbox" checked=${l.agreed} onChange=${e => put({ agreed: e.target.checked })} />I understand and agree to the interview rules & proctoring requirements.</label>
     <div class="row"><button type="button" class="btn" disabled=${!ok} onClick=${() => { log('Rules signed by ' + NAME); go('ready'); }}>Sign and continue</button><span class="s muted">${ok ? '' : !quizOk ? 'Answer both questions to continue.' : !signOk ? 'Type your full name to sign.' : 'Tick the box to continue.'}</span></div></div>`;
 };
-const NEWLIVE = { status: 'open', t: 0, exits: 0, q: 0, events: [], lines: [] };
+const NEWLIVE = { kind: 'main', ask: [], answered: [], weak: false, status: 'open', t: 0, exits: 0, q: 0, events: [], lines: [] };
 const openWindow = fresh => {
   const url = location.pathname + '#interview', w = window.open(fresh ? url : '', 'mio-interview', `popup=yes,left=0,top=0,width=${screen.availWidth},height=${screen.availHeight}`);
   if (!w) return false;
@@ -159,48 +162,73 @@ const Locked = () => {
     window.__iv = null;
     if (l.status === 'open') { put({ screen: 'ready' }); return; }
     if (l.status !== 'on') return;
-    const exits = l.exits + 1, third = exits >= MAX_EXITS, events = [...l.events, { s: l.t, what: third ? 'Left a third time. The interview ended.' : 'Closed the interview window.', cam: 'exit' }];
-    write('live', { ...l, exits, events, status: third ? 'done' : 'on' });
-    if (third) endCase(l.t, events); else set(true);
+    const exits = l.exits + 1, third = exits >= MAX_EXITS, events = [...l.events, { type: 'exit', q: l.q, secs: LIMITS.longExit, closed: 1, s: l.t, what: third ? 'Left a third time. The interview ended.' : 'Closed the interview window.', cam: 'exit' }], next = { ...l, exits, events, status: third ? 'done' : 'on' };
+    write('live', next);
+    if (third) conclude(next); else set(true);
   }, 500); return () => clearInterval(iv); }, []);
-  return html`<main class="lockscreen"><div>${shut ? html`<${Tag} tone=${L.exits >= 2 ? 'bad' : 'warn'}>Exit ${L.exits} of 3<//><h1>You closed the interview window</h1><p>It is marked in your session record. ${L.exits >= 2 ? 'If you leave once more, the interview ends.' : 'Mio will continue with a new question.'}</p>` : html`<h1>Your interview is open in its own window</h1><p class="muted">This page is locked until it ends.</p>`}<div><button type="button" class="btn" onClick=${() => { if (openWindow(false)) set(false); }}>${shut ? 'Open the interview again' : 'Go to the interview window'}</button></div></div></main>`;
+  return html`<main class="lockscreen"><div>${shut ? html`<${Tag} tone=${L.exits >= 2 ? 'bad' : 'warn'}>Exit ${L.exits} of 3<//><h1>You closed the ${L.kind === 'follow' ? 'follow-up' : 'interview'} window</h1><p>It is marked in your session record. ${L.exits >= 2 ? 'If you leave once more, the interview ends.' : L.kind === 'follow' ? 'Mio will ask the question again.' : 'Mio will continue with a new question.'}</p>` : html`<h1>Your ${L.kind === 'follow' ? 'follow-up' : 'interview'} is open in its own window</h1><p class="muted">This page is locked until it ends.</p>`}<div><button type="button" class="btn" onClick=${() => { if (openWindow(false)) set(false); }}>${shut ? 'Open it again' : 'Go to that window'}</button></div></div></main>`;
 };
-export const endCase = (t, events) => {
-  const l = get(), me = { id: 'me', name: NAME, module: MODULE, attempt: l.attempt, s: t, status: 'waiting', level: '', note: '', events };
-  if (events.length) write('cases', [me, ...read('cases', CASES).filter(c => c.id !== 'me')]);
-  put({ screen: 'done', out: events.length ? 'case' : t < MIN_SECONDS ? 'short' : 'clean', t });
+// The answers Mio asks about again: the ones given around each marked moment.
+const pick = l => {
+  const had = l.answered.map(id => QUESTIONS.findIndex(q => q.id === id)).filter(i => i >= 0), near = l.events.filter(e => !['eyes', 'face'].includes(e.type)).map(e => { const before = had.filter(i => i <= e.q); return before.length ? Math.max(...before) : had[0]; });
+  return [...new Set([...near, ...had, 0, 1].filter(i => i !== undefined))].slice(0, LIMITS.followQuestions).map(i => QUESTIONS[i].id);
+};
+// An interview or a follow-up has ended. The AI reviewer sorts it.
+export const conclude = l => {
+  if (l.kind === 'follow') {
+    const me = read('me', {}), hard = l.events.some(e => ['exit', 'second', 'screen'].includes(e.type)), all = l.answered.length >= l.ask.length, ok = !l.weak && all && !hard;
+    const pairs = l.ask.map(id => ({ q: FOLLOW[id].q, first: QUESTIONS.find(q => q.id === id).a, second: !l.answered.includes(id) ? 'No answer.' : l.weak ? FOLLOW[id].w : FOLLOW[id].a }));
+    write('me', { ...me, pairs, events: [...me.events, ...l.events.map(e => ({ ...e, f: 1 }))], ...(ok ? { status: 'passed' } : { lane: 'red', status: 'waiting', why: !all ? 'The follow-up was not finished.' : l.weak ? 'The follow-up answers did not match the interview.' : 'Something was marked again during the follow-up.' }) });
+    return put({ screen: 'done', out: 'checking' });
+  }
+  const r = sort(l.events); if (r.lane !== 'red' && l.t < MIN_SECONDS) return put({ screen: 'done', out: 'short', t: l.t });
+  write('me', { id: 'me', name: NAME, module: MODULE, attempt: get().attempt, s: l.t, score: SCORE, level: '', note: '', events: l.events, ask: pick(l), ...r, status: { green: 'auto', amber: 'follow', red: 'waiting' }[r.lane] });
+  put({ screen: 'done', out: 'checking', t: l.t });
 };
 
 /* ---------- after the interview ---------- */
 const again = attempt => { stopAll(); write('live', NEWLIVE); put({ ...FRESH, attempt, seen: true, screen: 'check', log: [{ at: now(), what: 'Session opened' }] }); };
+const CHECKS = ['Camera', 'Screen', 'Voice', 'Answers'];
+const Checking = () => {
+  const [n, set] = useState(0);
+  useEffect(() => { const iv = setInterval(() => set(x => x + 1), 1050), t = setTimeout(() => put({ out: 'sorted' }), 4700); return () => { clearInterval(iv); clearTimeout(t); }; }, []);
+  return html`<main class="result"><${Waves} /><section class="checking"><div class="orbbox"><${Presence} read=${() => ({ mode: 'think', level: 0 })} label="AI reviewer at work" /></div><div class="stack" style="gap:16px"><h1>The AI reviewer is going through your recording</h1><ul>${CHECKS.map((c, i) => html`<li key=${c} class=${n > i ? 'in' : ''}><${Mark} ok />${c}</li>`)}</ul></div></section></main>`;
+};
 const Done = ({ l }) => {
-  const mine = useStore('cases', CASES).find(c => c.id === 'me'), fl = (a, b, c) => [['1. Trumio reviews', ...a], ['2. Your company decides', ...b], ['3. You are told', ...c]];
+  const mine = useStore('me', null), [no, setNo] = useState(false), step = (a, b, c) => [['1. Trumio checks', ...a], ['2. Your company’s rule', ...b], ['3. You are told', ...c]];
+  if (l.out === 'checking') return html`<${Checking} />`;
+  const follow = () => { write('live', { ...NEWLIVE, kind: 'follow', ask: mine.ask }); if (openWindow(true)) { setNo(false); put({ screen: 'live' }); } else setNo(true); };
   let d;
-  if (l.out === 'clean') d = { g: ['good', 'Submitted'], t: 'Your interview is submitted', d: 'Nothing was marked. Your score will appear on your module page.' };
-  else if (l.out === 'short' || !mine) d = { g: ['calm', 'Not scored'], t: 'This interview was too short to score', d: 'It lasted ' + clock(l.t || 0) + '. You can start again when you are ready, with new questions. This does not use up your retake.', a: 'Start again', f: () => again(l.attempt) };
+  if (l.out === 'short' || !mine) d = { g: ['calm', 'Not scored'], t: 'This interview was too short to score', d: 'It lasted ' + clock(l.t || 0) + '. You can start again when you are ready, with new questions. This does not use up your retake.', a: 'Start again', f: () => again(l.attempt) };
   else {
-    const third = /third/.test(mine.events[mine.events.length - 1].what), last = mine.attempt > 1;
-    d = { waiting: { g: ['warn', 'Score on hold'], t: third ? 'Your interview has ended' : 'Your interview is submitted', d: (third ? 'You left the interview window three times. ' : 'Something was marked that needs a review. ') + 'Your score is on hold while the recording is reviewed. Nothing has been decided yet.', s: fl(['In progress', 'warn'], ['Only if needed', 'calm'], ['By email and here', 'calm']), why: 1 },
-      cleared: { g: ['good', 'Score released'], t: 'Your score is released', d: 'Trumio reviewed the recording and found no concern.' },
-      sent: { g: ['warn', 'Score on hold'], t: 'Your company is deciding', d: 'Trumio reviewed the recording and shared what it shows. Your company makes the final decision.', s: fl(['Done', 'good'], ['In progress', 'warn'], ['By email and here', 'calm']), why: 1 },
-      kept: { g: ['good', 'Score released'], t: 'Your score stands', d: 'Your company reviewed the evidence and kept your score.', s: fl(['Done', 'good'], ['Score kept', 'good'], ['Done', 'good']) },
-      void: { g: ['bad', 'Marked invalid'], t: 'This interview was marked invalid', d: last ? 'Your company reviewed the evidence and made this decision. There is no retake left. Please speak to your program manager.' : 'Your company reviewed the evidence and made this decision. You can take the interview once more, with new questions.', why: 1, a: last ? '' : 'Set up my retake', f: () => again(2) } }[mine.status];
+    const third = mine.events.some(e => /third/.test(e.what) && !e.f), last = mine.attempt > 1, F = !!mine.pairs;
+    d = { auto: { g: ['good', 'Score released'], t: 'Your score is released', d: mine.events.length ? 'A small moment was marked. It stays on your record, and it did not hold your score.' : 'Nothing was marked in your interview.', score: 1, why: mine.events.length },
+      follow: { g: ['warn', 'One more step'], t: 'Mio would like to hear more', d: 'A moment in your interview was unclear. Mio will ask about ' + (mine.ask || []).length + ' of your answers again. Explain them in your own words. It takes about 5 minutes, and your score is released right after if your answers match.', why: 1, a: 'Start the follow-up', f: follow, cam: 1 },
+      passed: { g: ['good', 'Score released'], t: 'Your score is released', d: 'Your follow-up matched what you said in the interview. Thank you for taking the time.', score: 1 },
+      waiting: { g: ['warn', 'Score on hold'], t: third ? 'Your interview has ended' : F ? 'Your follow-up is submitted' : 'Your interview is submitted', d: (third ? 'You left the interview window three times. ' : F ? 'Some questions are still open after your follow-up. ' : 'Something was marked that a person needs to check. ') + 'Your score is on hold until that is done. Nothing has been decided yet.', s: step(['In progress', 'warn'], ['Only if confirmed', 'calm'], ['By email and here', 'calm']), why: 1 },
+      cleared: { g: ['good', 'Score released'], t: 'Your score is released', d: 'Trumio looked at the marked moments and found no concern.', score: 1 },
+      sent: { g: ['warn', 'Score on hold'], t: 'Your company is deciding', d: 'Trumio reviewed the recording and shared what it shows. Your company makes the final decision.', s: step(['Done', 'good'], ['In progress', 'warn'], ['By email and here', 'calm']), why: 1 },
+      kept: { g: ['good', 'Score released'], t: 'Your score stands', d: 'Your company looked at the evidence and kept your score.', score: 1 },
+      void: { g: ['bad', 'Marked invalid'], t: 'This interview was marked invalid', d: (mine.by === 'policy' ? 'Trumio reviewed the recording, and your company’s rule for this was applied. ' : 'Your company reviewed the evidence and made this decision. ') + (last ? 'There is no retake left. Please speak to your program manager.' : 'You can take the interview once more, with new questions.'), why: 1, a: last ? '' : 'Set up my retake', f: () => again(2) } }[mine.status];
   }
   return html`<main class="result"><${Waves} /><section><${Tag} tone=${d.g[0]}>${d.g[1]}<//><h1>${d.t}</h1><p>${d.d}</p>
+    ${d.score && html`<div class="score"><b class="num">${mine.score}</b><span>out of 10<small>${MODULE}</small></span></div>`}
     ${d.s && html`<ol class="flow">${d.s.map(x => html`<li key=${x[0]} class=${x[2]}><b>${x[0]}</b><span>${x[1]}</span></li>`)}</ol>`}
-    ${d.why && html`<div class="why"><h2>What was recorded</h2>${mine.events.map((e, i) => html`<div key=${i}><span class="num">${clock(e.s)}</span><span>${e.what}</span></div>`)}</div>`}
-    ${d.a && html`<div><button type="button" class="btn" onClick=${d.f}>${d.a}</button></div>`}</section></main>`;
+    ${d.why && html`<div class="why"><h2>What was marked</h2>${mine.events.map((e, i) => html`<div key=${i}><span class="num">${clock(e.s)}</span><span>${e.f ? 'Follow-up: ' : ''}${e.what}</span></div>`)}${mine.pairs && mine.lane === 'red' && html`<div><span>Later</span><span>${mine.why}</span></div>`}</div>`}
+    ${no && html`<div class="err" role="alert"><span><b>Your browser blocked the window.</b> Allow pop-ups for this site from the address bar, then try again.</span></div>`}
+    ${d.a && html`<div class="row"><button type="button" class="btn lg" onClick=${d.f}>${d.a}</button>${d.cam && live(window.__media.cam) && html`<span class="s muted">Your camera and screen stay shared until the follow-up ends.</span>`}</div>`}</section></main>`;
 };
 
 const STEP = { watch: 0, check: 1, rules: 2, ready: 3 };
 export const Learner = () => {
-  const l = useStore('learner', FRESH);
+  const l = useStore('learner', FRESH), me = useStore('me', null);
   useEffect(() => {
     if (!get().log.length) put({ log: [{ at: now(), what: 'Session opened' }] });
     // After a page refresh the browser drops the camera, screen and microphone, so those checks run again.
     if (real() && ['check', 'rules', 'ready'].includes(get().screen)) { const ck = { ...get().ck }, m = window.__media; let lost = false; for (const [id, s] of [['cam', m.cam], ['share', m.scr], ['mic', m.mic]]) if (ck[id] && !ck[id].skip && !live(s)) { delete ck[id]; lost = true; } if (lost) put({ ck, screen: 'check' }); }
   }, []);
-  useEffect(() => { if (l.screen === 'done') { stopAll(); window.__iv = null; } }, [l.screen]);
+  // The camera stays on only while a follow-up is still to come.
+  useEffect(() => { if (l.screen === 'done') { window.__iv = null; if (!(me && me.status === 'follow' && l.out !== 'short')) stopAll(); } }, [l.screen, l.out, me && me.status]);
   const ok = d => ({ v: 'ok', d, skip: 1 });
   const all = () => put({ ck: { device: ok('Supported. One screen connected.'), browser: ok('Supported and up to date.'), net: ok('Good. 42 Mbps.'), cam: ok('Full face visible, camera at eye level.'), share: ok('Entire screen shared.'), mic: ok('We heard you clearly.'), ...Object.fromEntries(Object.entries(get().ck).filter(e => e[1].v === 'ok')) } });
   const tries = l.screen === 'watch' && !l.seen ? [['Skip to the end of the video', () => log('Rules video watched to the end', { seen: true })]]
