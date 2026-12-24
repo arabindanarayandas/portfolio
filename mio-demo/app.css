@@ -132,7 +132,7 @@ video { display: block; width: 100%; background: #0B1420; }
 .tile.mio .presence { position: absolute; inset: 0 0 72px; height: calc(100% - 72px); z-index: 1; } .tile.mio .state, .tile.mio .name { z-index: 2; } .tile.mio .name { background: none; left: 0; right: 0; bottom: 18px; justify-content: center; padding: 0; }
 .name { position: absolute; left: 12px; bottom: 12px; display: flex; gap: 8px; align-items: baseline; background: rgba(11,20,32,.86); border-radius: 6px; padding: 5px 12px; font-size: 13px; } .name b { font-weight: 600; } .name span { color: #C9D3DE; }
 .ctrl { display: flex; justify-content: flex-end; align-items: center; gap: 8px 20px; min-height: 46px; font-size: 14px; color: var(--muted); padding-left: 150px; }
-.presence { display: block; width: 100%; height: 100%; position: relative; } .presence.plain { border-radius: 50%; background: radial-gradient(circle at 35% 30%, #9BE8FF, #1C6FE0 45%, #0A2C7A); width: 150px; height: 150px; margin: auto; }
+.presence { display: block; width: 100%; height: 100%; position: relative; }
 .orb { width: 260px; height: 240px; margin-bottom: -8px; }
 .state { position: absolute; left: 0; right: 0; bottom: 44px; text-align: center; font-size: 16px; font-weight: 600; color: #DCEBFF; animation: rise .45s cubic-bezier(.2,.7,.2,1); }
 .heard { display: inline-flex; align-items: center; gap: 2.5px; height: 13px; align-self: center; } .heard i { width: 2.5px; height: 13px; border-radius: 2px; background: #57DDAA; transform: scaleY(.18); }

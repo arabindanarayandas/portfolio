@@ -23,11 +23,39 @@ const FRAG = 'precision mediump float;varying vec4 c;void main(){gl_FragColor=c;
 const MODES = { idle: [.94, .1, 1, 0], speak: [1, .2, 1, 0], listen: [.97, .13, .95, 1], think: [.82, .85, .95, .3], pause: [.86, .02, .42, 0] };
 const mix = (a, b, k) => a + (b - a) * k;
 
+// The same thread drawn without a graphics chip, for laptops where 3D graphics are switched off.
+const flat = (cv, src, still) => {
+  const g = cv.getContext('2d'); if (!g) return; const T = 58, P = 48, M = T * P, B = 7, hist = new Float32Array(HIST), X = new Float32Array(M + 1), Y = new Float32Array(M + 1), Z = new Float32Array(M + 1), K = new Float32Array(M + 1);
+  let raf = 0, last = performance.now(), t = 7, spin = 0, m = [...MODES.idle], lv = 0, acc = 0, dir = 1, th = 0, W = 1, H = 1;
+  const fit = () => { const b = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = Math.max(1, b.width); H = Math.max(1, b.height); cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); }, ro = new ResizeObserver(fit); ro.observe(cv); fit();
+  const col = (a, b, c, k, q) => [0, 1, 2].map(i => Math.round(255 * mix(mix(a[i], b[i], k), mix(c[0][i], c[1][i], k), q)));
+  const frame = now => {
+    raf = requestAnimationFrame(frame); if (now - last < 30) return; const dt = Math.min(.1, (now - last) / 1000); last = now;
+    const { mode, level } = src.current(), k = 1 - Math.exp(-dt * 4.5), to = MODES[mode] || MODES.idle, pace = still ? .12 : 1; for (let i = 0; i < 4; i++) m[i] = mix(m[i], to[i], k);
+    lv = mix(lv, level || 0, 1 - Math.exp(-dt * ((level || 0) > lv ? 13 : 5))); t += dt * pace; spin += dt * m[1] * pace; dir = mix(dir, mode === 'listen' ? 0 : 1, k); th = mix(th, mode === 'think' ? 1 : 0, k);
+    for (acc += dt * 38; acc >= 1; acc--) { hist.copyWithin(1, 0); hist[0] = lv; } hist[0] = lv;
+    const R = Math.min(W * .355, H * .39) * m[0], ca = Math.cos(.5), sa = Math.sin(.5), cz = Math.cos(-.35), sz = Math.sin(-.35); g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.lineWidth = .8;
+    for (let shell = 0; shell < 2; shell++) {
+      for (let i = 0; i <= M; i++) {
+        const u = i / M, y0 = Math.cos(Math.PI * (.012 + .976 * u)), r0 = Math.sqrt(1 - y0 * y0), a = u * T * 6.2832, cx = Math.cos(a) * r0, cw = Math.sin(a) * r0;
+        const n1 = Math.sin(cx * 1.7 + t * .5 + shell * 4) * Math.cos(y0 * 1.9 - t * .4) * Math.cos(cw * 1.5 + t * .3 + shell), n2 = Math.sin(cx * 2.9 - t * .6) * Math.sin(cw * 2.6 + t * .5 + shell * 3) * Math.cos(y0 * 2.4), w = n1 * (.7 + shell * .7) + spin * (1 - shell * .35), cw1 = Math.cos(w), sw = Math.sin(w);
+        const h = Math.min(HIST - 2, mix(1 - u, u, dir) * (HIST - 2)), hi = h | 0, v = mix(hist[hi], hist[hi + 1], h - hi) * Math.sin(Math.PI * u), sweep = th * Math.pow(.5 + .5 * Math.sin(u * 8 - t * 5.5), 5), r = (1 - shell * .13) * (1 + n1 * (.1 + .13 * shell) + n2 * (.04 + .07 * shell) + v * .15 + sweep * .05 + lv * .06);
+        const x = (cx * cw1 - cw * sw) * r, z = (cx * sw + cw * cw1) * r, y = y0 * r, y1 = y * ca - z * sa, z1 = y * sa + z * ca, s = R * (1 + z1 * .12); X[i] = W / 2 + (x * cz - y1 * sz) * s; Y[i] = H / 2 - (x * sz + y1 * cz) * s; Z[i] = z1; K[i] = v + sweep * .6;
+      }
+      const bins = Array.from({ length: B }, () => new Path2D());
+      for (let i = 0; i < M; i++) { const z = Z[i], f = Math.max(0, Math.min(1, (z + 1.1) / 2.1)), e = (.22 + .3 * f * f + .45 * K[i] * f) * (1.45 - Math.min(1, Math.abs(z)) * .85), b = bins[Math.max(0, Math.min(B - 1, (e * B) | 0))]; b.moveTo(X[i], Y[i]); b.lineTo(X[i + 1], Y[i + 1]); }
+      bins.forEach((b, i) => { const f = (i + .5) / B; g.strokeStyle = `rgba(${col([.05, .28, .9], [.55, .9, 1], [[.02, .45, .42], [.6, 1, .82]], Math.min(1, f * 1.35), m[3])},${(.1 + f * .62) * Math.min(1, m[2])})`; g.stroke(b); });
+    }
+    g.globalCompositeOperation = 'source-over';
+  };
+  raf = requestAnimationFrame(frame); return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+};
+
 export const Presence = ({ read, label = 'Mio' }) => {
   const ref = useRef(), src = useRef(read); src.current = read;
   useEffect(() => {
     const cv = ref.current, still = matchMedia('(prefers-reduced-motion: reduce)').matches, g = cv.getContext('webgl', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
-    if (!g) { cv.classList.add('plain'); return; }
+    if (!g || g.isContextLost()) return flat(cv, src, still);
     const sh = (k, s) => { const o = g.createShader(k); g.shaderSource(o, s); g.compileShader(o); if (!g.getShaderParameter(o, g.COMPILE_STATUS)) throw new Error(g.getShaderInfoLog(o)); return o; };
     const pr = g.createProgram(); g.attachShader(pr, sh(g.VERTEX_SHADER, VERT)); g.attachShader(pr, sh(g.FRAGMENT_SHADER, FRAG)); g.linkProgram(pr); g.useProgram(pr);
     g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer()); g.bufferData(g.ARRAY_BUFFER, Float32Array.from({ length: N + 1 }, (_, i) => i / N), g.STATIC_DRAW); const at = g.getAttribLocation(pr, 'u'); g.enableVertexAttribArray(at); g.vertexAttribPointer(at, 1, g.FLOAT, false, 0, 0);
