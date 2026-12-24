@@ -5,7 +5,7 @@ import { stopAll } from './media.js';
 export { html, useEffect, useRef, useState };
 
 export const useStore = (k, d) => { const [, go] = useState(0); useEffect(() => watch(x => { if (x === k || x === '*') go(n => n + 1); }), [k]); return read(k, d); };
-export const Pic = ({ mode, img }) => img ? html`<div class="pic"><img src=${img} alt="Picture from this interview" /></div>` : html`<div class="pic" dangerouslySetInnerHTML=${{ __html: PICS[mode] || PICS.good }}></div>`;
+export const Pic = ({ mode, img, fill }) => img ? html`<div class="pic"><img src=${img} alt="Picture from this interview" /></div>` : html`<div class="pic" dangerouslySetInnerHTML=${{ __html: fill ? (PICS[mode] || PICS.good).replace('<svg ', '<svg preserveAspectRatio="xMidYMid slice" ') : PICS[mode] || PICS.good }}></div>`;
 export const Vid = ({ stream, onVideo }) => { const r = useRef(); useEffect(() => { const v = r.current; if (v.srcObject !== stream) v.srcObject = stream || null; v.play().catch(() => {}); onVideo && onVideo(v); }, [stream]); return html`<video ref=${r} muted playsinline autoplay></video>`; };
 export const Tag = ({ tone, children }) => html`<div class=${'tag ' + tone}>${children}</div>`;
 const P = Array.from({ length: 22 }, (_, i) => { const x = i * 54 - 560; return `M${x + 60} -10C${x + 20} 380 ${x + 420} 560 ${x + 700} 1010`; });
