@@ -48,10 +48,10 @@ export const loadFaces = () => ready || (ready = new Promise((ok, no) => { const
   return f;
 }).catch(e => { ready = null; throw e; }));
 // Counts faces and says where they are. It does not work out who anyone is.
-export async function faces(video, score = .45) {
+export async function faces(video, score = .45, size = 320) {
   const f = await loadFaces();
   if (!video || video.readyState < 2 || !video.videoWidth) return null;
-  const r = await f.detectAllFaces(video, new f.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: score }));
+  const r = await f.detectAllFaces(video, new f.TinyFaceDetectorOptions({ inputSize: size, scoreThreshold: score }));
   const W = video.videoWidth, H = video.videoHeight;
   return r.map(d => ({ x: (d.box.x + d.box.width / 2) / W, y: (d.box.y + d.box.height / 2) / H, h: d.box.height / H, score: d.score }));
 }
