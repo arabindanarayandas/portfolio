@@ -36,9 +36,9 @@ const AI = {
   /* The list comes live from the service, so new models appear without an update here. Best default first. */
   async list(c = this.conn) {
     const d = (await (await this.call(c.kind === 'anthropic' ? '/models?limit=100' : '/models', {}, c)).json()).data || [];
-    let m = d.map(x => ({ id: x.id, name: x.display_name || x.name || x.id, at: +x.created || Date.parse(x.created_at) / 1000 || 0, max: x.max_tokens || x.top_provider?.max_completion_tokens || 0, eyes: x.architecture ? (x.architecture.input_modalities || []).includes('image') : true, cost: x.pricing ? 9e3 * +x.pricing.prompt + 24e3 * +x.pricing.completion : 0 }));
+    let m = d.map(x => ({ id: x.id, name: x.display_name || x.name || x.id, at: +x.created || Date.parse(x.created_at) / 1000 || 0, max: x.max_tokens || x.top_provider?.max_completion_tokens || 0, eyes: x.architecture ? (x.architecture.input_modalities || []).includes('image') : true, words: (x.architecture?.output_modalities || ['text']).every(t => t === 'text'), cost: x.pricing ? 9e3 * +x.pricing.prompt + 24e3 * +x.pricing.completion : 0 }));
     if (c.kind === 'openai') m = m.filter(x => /^gpt-\d/.test(x.id) && !/audio|image|realtime|transcribe|tts|search|instruct|codex|pro|3\.5|\d{4}-\d\d-\d\d/.test(x.id));
-    if (c.kind === 'openrouter') m = m.filter(x => /^(anthropic|openai|google)\//.test(x.id) && !/image|audio|codex|-pro\b|gemma|gpt-3|oss|:/.test(x.id) && (!x.max || x.max >= 16000));
+    if (c.kind === 'openrouter') m = m.filter(x => /^(anthropic|openai|google)\//.test(x.id) && x.words && !/image|audio|codex|-pro\b|cyber|gemma|gpt-3|oss|:/.test(x.id) && (!x.max || x.max >= 16000));
     const rank = x => /sonnet/.test(x.id) ? 3 : /opus/.test(x.id) ? 2 : /haiku|mini|nano|flash|lite/.test(x.id) ? 0 : 1;
     m.sort((a, b) => b.at - a.at); const best = m.reduce((a, x) => !a || rank(x) > rank(a) ? x : a, null);
     return best ? [best, ...m.filter(x => x !== best)].slice(0, 40) : [];
