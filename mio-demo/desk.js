@@ -1,7 +1,7 @@
-import { html, useState, useEffect, useStore, Pic, Tag, Head, Demo } from './ui.js?v=10';
-import { write } from './store.js?v=10';
-import { LEVELS, clock } from './data.js?v=10';
-import { useRows, putRow } from './rows.js?v=10';
+import { html, useState, useEffect, useStore, Pic, Tag, Head, Demo } from './ui.js?v=11';
+import { write } from './store.js?v=11';
+import { LEVELS, clock } from './data.js?v=11';
+import { useRows, putRow } from './rows.js?v=11';
 const ST = { waiting: ['To review', 'warn'], cleared: ['Released', 'good'], sent: ['With client', 'info'], kept: ['Score kept', 'good'], void: ['Marked invalid', 'bad'], follow: ['Waiting for learner', 'warn'], passed: ['Released', 'good'], auto: ['Released', 'good'] };
 const SC = { waiting: ['Score on hold', 'warn'], sent: ['Score on hold', 'warn'], follow: ['Score on hold', 'warn'], void: ['Score removed', 'bad'] };
 const LANE = { red: 'Red', amber: 'Amber', green: 'Green' };
@@ -12,8 +12,8 @@ const label = r => r.spot === 'open' ? ['Spot-check', 'info'] : r.spot === 'ok' 
 export const Desk = ({ role }) => {
   const client = role === 'client', rows = useRows(), policy = useStore('policy', 'auto'), [tab, setTab] = useState('red'), [pick, setPick] = useState(''), [find, setFind] = useState(''), [zoom, setZoom] = useState(null);
   useEffect(() => { const f = e => { if (e.key === 'Escape') setZoom(null); }; addEventListener('keydown', f); return () => removeEventListener('keydown', f); }, []);
-  const red = rows.filter(r => r.lane === 'red'), amber = rows.filter(r => r.lane === 'amber'), green = rows.filter(r => r.lane === 'green'), spots = green.filter(r => r.spot), waits = red.filter(r => r.status === 'waiting'), openSpots = spots.filter(r => r.spot === 'open'), mine = red.filter(r => ['sent', 'void', 'kept'].includes(r.status)), first = r => r.status === 'waiting' || r.status === 'sent' ? 0 : r.spot === 'open' ? 1 : r.spot ? 3 : 2;
-  const all = client ? [...mine].sort((a, b) => first(a) - first(b)) : tab === 'red' ? [...red, ...spots].sort((a, b) => first(a) - first(b)) : tab === 'amber' ? [...amber].sort((a, b) => (a.status !== 'follow') - (b.status !== 'follow')) : green;
+  const red = rows.filter(r => r.lane === 'red'), amber = rows.filter(r => r.lane === 'amber'), green = rows.filter(r => r.lane === 'green'), spots = [...green, ...amber].filter(r => r.spot), waits = red.filter(r => r.status === 'waiting'), openSpots = spots.filter(r => r.spot === 'open'), mine = red.filter(r => ['sent', 'void', 'kept'].includes(r.status)), first = r => r.status === 'waiting' || r.status === 'sent' ? 0 : r.spot === 'open' ? 1 : r.spot ? 3 : 2;
+  const all = client ? [...mine].sort((a, b) => first(a) - first(b)) : tab === 'red' ? [...red, ...spots].sort((a, b) => first(a) - first(b)) : tab === 'amber' ? [...amber].sort((a, b) => (a.status !== 'follow' && a.spot !== 'open') - (b.status !== 'follow' && b.spot !== 'open')) : green;
   const list = find.trim() ? all.filter(r => r.name.toLowerCase().includes(find.trim().toLowerCase())) : all, c = list.find(x => x.id === pick) || list[0], put = o => { setPick(c.id); putRow(c.id, o); }, can = c && c.level && c.note.trim();
   const out = c && ({ cleared: 'Released by Trumio after a closer look.', sent: client ? '' : 'Sent to the client. Waiting for their decision.', kept: 'The client kept the score.', void: (c.by === 'policy' ? (client ? 'Your policy' : 'The client’s policy') + ' was applied: marked invalid.' : client ? 'You marked this interview invalid.' : 'The client marked this interview invalid.') + (c.attempt === 2 ? ' No retake left.' : ' One retake is open.'), follow: 'Mio is waiting for the learner to take the follow-up.', passed: 'The follow-up answers matched the interview. The score was released without a reviewer.' }[c.status] || '');
   const T = ({ k, n, t, d }) => html`<button type="button" class=${'lane ' + k + (tab === k ? ' on' : '')} aria-pressed=${tab === k} onClick=${() => { setTab(k); setPick(''); setFind(''); }}><b class="num">${n}</b><span>${t}<small>${d}</small></span></button>`;

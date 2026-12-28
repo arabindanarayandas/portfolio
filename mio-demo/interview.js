@@ -1,11 +1,11 @@
-import { html, Pic, Vid, Tag, Demo, useEffect, useRef } from './ui.js?v=10';
-import { Presence } from './presence.js?v=10';
-import VOICE from './voice.js?v=10';
-import { Component } from './lib/preact.js?v=10';
-import { read, write, watch } from './store.js?v=10';
-import { NAME, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUESTIONS, FOLLOW, clock, secs } from './data.js?v=10';
-import { media, live, openScreen, isDark, faces, loadFaces, meter, camShot, screenShot } from './media.js?v=10';
-import { conclude } from './learner.js?v=10';
+import { html, Pic, Vid, Tag, Demo, useEffect, useRef } from './ui.js?v=11';
+import { Presence } from './presence.js?v=11';
+import VOICE from './voice.js?v=11';
+import { Component } from './lib/preact.js?v=11';
+import { read, write, watch } from './store.js?v=11';
+import { NAME, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUESTIONS, FOLLOW, clock, secs } from './data.js?v=11';
+import { media, live, openScreen, isDark, faces, loadFaces, meter, camShot, screenShot } from './media.js?v=11';
+import { conclude } from './learner.js?v=11';
 
 const MARKS = Array.from({ length: 27 }, (_, i) => ({ x: (i % 3) * 330 - 60 + (Math.floor(i / 3) % 2) * 120, y: Math.floor(i / 3) * 78 - 40 }));
 const EMPTY = { kind: 'main', answered: [], ask: [], weak: false, status: 'none', t: 0, exits: 0, q: 0, events: [], lines: [] };
@@ -107,8 +107,8 @@ export class Interview extends Component {
   pause(modal, o) { this.hush(); this.set({ modal, hint: '', toast: '', camMode: 'good', say: 'Paused', ...o }); }
   trouble(kind) { if (this.running()) this.pause(kind); }
   dark(sim) { if (!this.running()) return; this.sim = !!sim; this.event('dark', 'Camera went dark. The interview paused.', 'black', sim ? undefined : camShot(this.video)); this.pause('cam', { camMode: 'black' }); }
-  second(sim) { if (!this.running()) return; this.sim = !!sim; const img = sim ? undefined : camShot(this.video); this.p2 = { id: this.event('second', 'A second person came into view.', 'second', img, { secs: 3 }), from: Date.now(), last: Date.now(), secs: typeof sim === 'number' ? sim : 0 }; this.pause('p2', { camMode: 'second', shot: img }); }
-  notice(type, what, cam, text, img) { this.event(type, what, cam, img); this.set({ toast: text, camMode: cam }); this.later(() => this.set({ toast: '', camMode: this.state.modal ? this.state.camMode : 'good' }), 5000); }
+  second(sim, helps) { if (!this.running()) return; this.sim = !!sim; const img = sim ? undefined : camShot(this.video); this.p2 = { id: this.event('second', 'A second person came into view.', 'second', img, { secs: 3, ...(helps ? { helps: 1 } : {}) }), helps, from: Date.now(), last: Date.now(), secs: typeof sim === 'number' ? sim : 0 }; this.pause('p2', { camMode: 'second', shot: img }); }
+  notice(type, what, cam, text, img, o) { if (!this.running()) return; const id = this.event(type, what, cam, img, o); this.set({ toast: text, camMode: cam }); this.later(() => this.set({ toast: '', camMode: this.state.modal ? this.state.camMode : 'good' }), 5000); return id; }
   watchScreen(s) { const t = s.getVideoTracks()[0]; t.addEventListener('ended', () => { if (this.scr !== s || this.state.status !== 'on') return; this.scr = null; if (this.running()) this.unshared(); else this.lost = true; }); }
   unshared(sim) { this.sim = !!sim; this.event('screen', 'Screen sharing stopped. The interview paused.', 'noscreen'); this.pause('scr'); }
 
@@ -117,7 +117,7 @@ export class Interview extends Component {
   leave(kind, fake, ai) {
     const exits = this.state.exits + 1, third = exits >= MAX_EXITS;
     this.away = { at: Date.now() - (kind === 'window' ? 900 : 0), kind }; this.hush(); this.set({ say: 'Paused' });
-    const id = this.event('exit', third ? `Left a third time. The ${this.follow ? 'follow-up' : 'interview'} ended.` : 'Left the interview window.', ai ? 'ai' : 'exit', undefined, ai ? { ai: 1 } : {}); this.away.id = id; this.save({ exits });
+    const id = this.event('exit', third ? `Left a third time. The ${this.follow ? 'follow-up' : 'interview'} ended.` : 'Left the interview window.', ai || 'exit', undefined, ai ? { [ai]: 1 } : {}); this.away.id = id; this.save({ exits });
     const snap = () => this.scr && !fake ? screenShot(this.scr).then(img => { if (img) this.edit(id, { img }); }) : Promise.resolve();
     if (third) { this.set({ phase: 'over' }); snap().then(() => this.finish()); return; }
     snap(); this.later(() => { if (this.away && this.away.id === id) snap(); }, 2500);
@@ -131,18 +131,18 @@ export class Interview extends Component {
 
   /* the camera is looked at twice a second, faces once a second */
   async guard() {
-    if (!this.cam || this.loop) return; this.loop = true; let darkAt = 0, twoAt = 0, goneAt = 0, seen2 = 0, n = 0, told = false;
+    if (!this.cam || this.loop) return; this.loop = true; let darkAt = 0, twoAt = 0, goneAt = 0, seen2 = 0, n = 0, told = '';
     // Times are measured on the clock, so a slow laptop marks the same moments as a fast one.
     while (this.loop) {
       await new Promise(r => setTimeout(r, 450));
       if (this.state.modal === 'p2' && this.p2 && !this.p2.secs && this.video) { try { const f = await faces(this.video, .4, 288); if (f && f.filter(x => x.score > .5 && x.h > .1).length > 1) this.p2.last = Date.now(); } catch (e) { /* try again next time */ } continue; }
-      if (!this.running() || !this.video) { darkAt = twoAt = goneAt = seen2 = 0; continue; }
+      if (!this.running() || !this.video) { darkAt = twoAt = goneAt = seen2 = 0; told = ''; continue; }
       const now = Date.now();
-      if (isDark(this.video)) { darkAt = darkAt || now; twoAt = goneAt = seen2 = 0; if (now - darkAt >= DARK_FOR) { darkAt = 0; this.dark(); } continue; } darkAt = 0;
+      if (isDark(this.video)) { darkAt = darkAt || now; twoAt = goneAt = seen2 = 0; told = ''; if (now - darkAt >= DARK_FOR) { darkAt = 0; this.dark(); } continue; } darkAt = 0;
       if (n++ % 2) continue; let f = null; try { f = await faces(this.video, .4, 288); } catch (e) { continue; } if (!f || !this.running()) continue;
-      if (f.filter(x => x.score > .5 && x.h > .1).length > 1) { twoAt = twoAt || now; seen2++; goneAt = 0; if (seen2 > 1 && Date.now() - twoAt >= SECOND_FOR) { twoAt = seen2 = 0; this.second(); } }
-      else if (!f.length) { twoAt = seen2 = 0; goneAt = goneAt || now; if (Date.now() - goneAt >= GONE_FOR && !told) { told = true; this.notice('face', 'Face not in view for 8 seconds.', 'away', 'We cannot see your face. Please face the camera. This moment has been marked.', camShot(this.video)); } }
-      else { twoAt = goneAt = seen2 = 0; told = false; }
+      if (f.filter(x => x.score > .5 && x.h > .1).length > 1) { twoAt = twoAt || now; seen2++; goneAt = 0; told = ''; if (seen2 > 1 && Date.now() - twoAt >= SECOND_FOR) { twoAt = seen2 = 0; this.second(); } }
+      else if (!f.length) { twoAt = seen2 = 0; goneAt = goneAt || now; const gone = Math.round((Date.now() - goneAt) / 1000); if (told) this.edit(told, { secs: gone, what: `Face not in view for ${secs(gone)}.` }); else if (Date.now() - goneAt >= GONE_FOR) told = this.notice('face', `Face not in view for ${secs(gone)}.`, 'empty', 'We cannot see your face. Please face the camera. This moment has been marked.', camShot(this.video), { secs: gone }); }
+      else { twoAt = goneAt = seen2 = 0; told = ''; }
     }
   }
 
@@ -155,7 +155,7 @@ export class Interview extends Component {
     if (m === 'mic' && this.mic && !this.sim && (!live(this.mic) || this.mic.getAudioTracks()[0].muted)) return this.set({ hint: 'We still cannot hear the microphone.' });
     if (m === 'scr' && !sim && this.real) { try { this.scr = await openScreen(); this.watchScreen(this.scr); } catch (e) { return this.set({ hint: e.kind ? 'Please choose “Entire screen”.' : 'Your screen is not shared yet.' }); } }
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) { try { await document.documentElement.requestFullscreen(); this.set({ full: true }); } catch (e) { /* stay in the window */ } }
-    if (m === 'p2' && this.p2) { const n = this.p2.secs || Math.round((this.p2.last - this.p2.from) / 1000) + 3; this.edit(this.p2.id, { secs: n, what: `A second person was in view for ${secs(n)}.` }); this.p2 = null; }
+    if (m === 'p2' && this.p2) { const n = this.p2.secs || Math.round((this.p2.last - this.p2.from) / 1000) + 3; this.edit(this.p2.id, { secs: n, what: `A second person was in view for ${secs(n)}${this.p2.helps ? ' and gave answers' : ''}.` }); this.p2 = null; }
     this.sim = false; this.set({ modal: '', camMode: 'good', shot: null, hint: '' });
     if (this.lost) { this.lost = false; return this.unshared(); }
     if (m === 'end') return this.next('back'); this.next(m === 'mic' || m === 'net' || this.follow ? 'back' : 'newq');
@@ -176,7 +176,12 @@ export class Interview extends Component {
     if (s.phase === 'none') return html`<div class="dark" style="position:fixed"><div class="orb"><${Presence} read=${() => ({ mode: 'pause', level: 0 })} /></div><h1>No interview is open</h1><p>Start it from the learner page.</p></div>`;
     const m = s.modal && this.dialog(), tone = s.exits === 0 ? 'calm' : s.exits === 1 ? 'warn' : 'bad', camera = (c) => this.cam ? html`<div class="flip"><${Vid} stream=${this.cam} onVideo=${c} /></div>` : html`<${Pic} mode=${s.camMode} fill />`;
     const stamp = html`<svg class="marks" aria-hidden="true" viewBox="0 0 800 520" preserveAspectRatio="xMidYMid slice"><g font-size="17" font-weight="600" fill="#FFF" transform="rotate(-18 400 260)">${MARKS.map((k, i) => html`<text key=${i} x=${k.x} y=${k.y}>${NAME} ${SESSION}</text>`)}</g></svg>`;
-    const tries = s.phase === 'on' && !s.modal ? [['Leaves the window', () => this.leave('window', [14, 31, 9][s.exits])], ['Camera goes black', () => this.dark(true)], ['Second person passes by', () => this.second(4)], ['Second person stays', () => this.second(25)], ['AI chat open on the screen', () => this.leave('window', 14, 1)], ['Eyes off the screen', () => this.notice('eyes', 'Eyes away from the screen for 40 seconds.', 'away', 'Please keep your eyes on the screen. This moment has been marked.')], ['Stops sharing the screen', () => { if (this.running()) this.unshared(true); }], ['Microphone fails', () => { this.sim = true; this.trouble('mic'); }], ['Internet drops', () => this.trouble('net')], ['Next question', () => { this.hush(); this.answer(); }], ...(this.follow ? [[s.weak ? 'Answers match again' : 'Answers do not match', () => this.save({ weak: !s.weak })]] : [['Skip 10 minutes', () => this.save({ t: s.t + 600 })]])] : [];
+    const G = 'By itself, Green', A = 'By itself, Amber', R = 'Goes to Red', M = 'Move along', mark = (...a) => () => this.notice(...a);
+    const tries = s.phase === 'on' && !s.modal ? [
+      ['Next question', () => { this.hush(); this.answer(); }, M], ...(this.follow ? [[s.weak ? 'Answers match again' : 'Answers do not match', () => this.save({ weak: !s.weak }), M]] : [['Skip 10 minutes', () => this.save({ t: s.t + 600 }), M]]),
+      ['Leaves for 6 seconds', () => this.leave('window', 6), G], ['Eyes off the screen', mark('eyes', 'Eyes away from the screen for 40 seconds.', 'away', 'Please keep your eyes on the screen. This moment has been marked.'), G], ['Face away for 12 seconds', mark('face', 'Face not in view for 12 seconds.', 'empty', 'We cannot see your face. Please face the camera. This moment has been marked.', undefined, { secs: 12 }), G], ['Camera goes black', () => this.dark(true), G], ['Microphone fails', () => { this.sim = true; this.trouble('mic'); }, G], ['Internet drops', () => this.trouble('net'), G],
+      ['Leaves for 25 seconds', () => this.leave('window', 25), A], ['Second person, silent', () => this.second(25), A], ['Another voice, unclear', mark('voice', 'Another voice was heard. The words were unclear.', 'good', 'We heard another voice. You need to be alone. This moment has been marked.'), A], ['Phone in view', mark('item', 'A phone was in view, but not clearly used.', 'item', 'Please put your phone and notes out of reach. This moment has been marked.'), A], ['Signs of reading together', mark('reading', 'Signs of reading: eyes returned to one spot, the same delay each time, scripted answers.', 'away', 'Please answer in your own words, without reading. This moment has been marked.'), A], ['Stops sharing the screen', () => { if (this.running()) this.unshared(true); }, A], ['Face away for 40 seconds', mark('face', 'Face not in view for 40 seconds.', 'empty', 'We cannot see your face. Please face the camera. This moment has been marked.', undefined, { secs: 40 }), A],
+      ['AI chat on the screen', () => this.leave('window', 14, 'ai'), R], ['Messages on the screen', () => this.leave('window', 14, 'msg'), R], ['Second person gives answers', () => this.second(25, 1), R], ['Reads from a phone', mark('item', 'Read answers from a phone.', 'used', 'Phones and notes are not allowed. This moment has been marked.', undefined, { used: 1 }), R], ['Different person takes over', mark('swap', 'A different person took over the interview.', 'swap', 'Only the person who signed may answer. This moment has been marked.'), R]] : [];
     return html`<div class=${'iv' + (s.phase === 'on' ? ' live' : '')}>
       <div class="bar"><div class="t"><img src="media/logo.png" alt="Trumio" /><b>Mio Interview</b><span>${MODULE}${this.follow ? '. Follow-up' : ''}</span></div><div class="row" style="gap:8px"><span class=${'chip num ' + tone}>Window exits: ${s.exits} of 3</span><span class="chip num bad">REC ${clock(s.t)}</span></div></div>
       <div class="red"><b>YOU ARE BEING RECORDED.</b> Audio, video, screen and transcript are captured and reviewed by AI, and by a human reviewer wherever necessary. Leaving this window or getting outside help may invalidate this interview.</div>

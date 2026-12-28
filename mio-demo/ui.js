@@ -1,7 +1,7 @@
-import { html, useEffect, useRef, useState } from './lib/preact.js?v=10';
-import PICS from './pictures.js?v=10';
-import { watch, read, write, wipe } from './store.js?v=10';
-import { stopAll } from './media.js?v=10';
+import { html, useEffect, useRef, useState } from './lib/preact.js?v=11';
+import PICS from './pictures.js?v=11';
+import { watch, read, write, wipe } from './store.js?v=11';
+import { stopAll } from './media.js?v=11';
 export { html, useEffect, useRef, useState };
 
 export const useStore = (k, d) => { const [, go] = useState(0); useEffect(() => watch(x => { if (x === k || x === '*') go(n => n + 1); }), [k]); return read(k, d); };
@@ -21,7 +21,7 @@ export const Demo = ({ role, tries = [], inWindow }) => {
   const [open, set] = useState(false);
   return html`<aside class="demo" aria-label="Demo controls">${open && html`<div class="panel">
     ${!inWindow && html`<b>View as</b><div class="g">${[['learner', 'Learner'], ['reviewer', 'Trumio reviewer'], ['client', 'Client']].map(([k, t]) => html`<a key=${k} class=${role === k ? 'on' : ''} href=${'#' + k}>${t}</a>`)}</div>`}
-    ${tries.length > 0 && html`<b>Make this happen</b><div class="g">${tries.map(([t, f]) => html`<button key=${t} type="button" onClick=${() => { f(); if (inWindow) set(false); }}>${t}</button>`)}</div>`}
+    ${[...new Set(tries.map(t => t[2] || 'Make this happen'))].map(g => html`<b key=${g}>${g}</b><div class="g">${tries.filter(t => (t[2] || 'Make this happen') === g).map(([t, f]) => html`<button key=${t} type="button" onClick=${() => { f(); if (inWindow) set(false); }}>${t}</button>`)}</div>`)}
     ${!inWindow && html`<div class="g"><button type="button" onClick=${startOver}>Start over</button><a href="#">Demo start page</a></div>`}
     <p>Sample people and data. Nothing is recorded or sent.</p></div>`}
     <button type="button" aria-expanded=${open} onClick=${() => set(!open)}>${open ? 'Close demo controls' : 'Demo controls'}</button></aside>`;

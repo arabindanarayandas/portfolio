@@ -22,7 +22,7 @@ export const SCORE = '7.4';
 export const QUIZ = [
   { t: 'You open another tab for five seconds. What happens?', o: ['Nothing, it was short', 'It is marked and reviewed'], ok: 1, no: 'Not quite. Every exit is marked, even a short one.', yes: 'Correct. Every exit is marked, however short.' },
   { t: 'You do not know an answer. What should you do?', o: ['Think aloud, or say I do not know', 'Quickly look it up'], ok: 0, no: 'Not quite. Looking it up is outside help. Saying you do not know is fine.', yes: 'Correct. An honest gap is fine.' }];
-export const MARKED = ['Opening another tab, app or window', 'Another person in view, or helping you', 'A camera that is dark, covered or turned away', 'A phone, notes or a second screen', 'Eyes away from the screen for a long time'];
+export const MARKED = ['Opening another tab, app or window', 'Another person in view or heard, or helping you', 'A camera that is dark, covered or turned away', 'A phone, notes or a second screen', 'Reading out answers', 'Eyes or face away from the screen for a long time'];
 export const FINE = ['Pausing to think', 'Asking Mio to repeat a question', 'Saying “I do not know”', 'A dropped connection. You can rejoin.'];
 export const LEVELS = ['High', 'Medium', 'Medium, not conclusive', 'Low', 'Not verifiable'];
 export const FRESH = { screen: 'watch', seen: false, log: [], ck: {}, quiz: {}, sign: '', agreed: false, attempt: 1, out: '' };

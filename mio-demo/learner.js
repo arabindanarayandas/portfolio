@@ -1,9 +1,9 @@
-import { html, useEffect, useRef, useState, useStore, Pic, Vid, Tag, Waves, Mark, Head, Demo } from './ui.js?v=10';
-import { read, write, patch } from './store.js?v=10';
-import { sort, LIMITS } from './lanes.js?v=10';
-import { Presence } from './presence.js?v=10';
-import { NAME, FIRST, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUESTIONS, FOLLOW, QUIZ, MARKED, FINE, FRESH, SCORE, clock, now } from './data.js?v=10';
-import { media, live, stopAll, openCamera, openMic, openScreen, isDark, faces, loadFaces, meter, speed, system } from './media.js?v=10';
+import { html, useEffect, useRef, useState, useStore, Pic, Vid, Tag, Waves, Mark, Head, Demo } from './ui.js?v=11';
+import { read, write, patch } from './store.js?v=11';
+import { sort, LIMITS } from './lanes.js?v=11';
+import { Presence } from './presence.js?v=11';
+import { NAME, FIRST, SESSION, MODULE, MIN_SECONDS, MAX_EXITS, QUESTIONS, FOLLOW, QUIZ, MARKED, FINE, FRESH, SCORE, clock, now } from './data.js?v=11';
+import { media, live, stopAll, openCamera, openMic, openScreen, isDark, faces, loadFaces, meter, speed, system } from './media.js?v=11';
 
 const get = () => read('learner', FRESH), put = o => patch('learner', FRESH, o);
 const real = () => read('mode', 'sample') === 'real';
@@ -113,7 +113,7 @@ const Card = ({ c, s }) => {
 const Watch = ({ l }) => {
   const max = useRef(0);
   return html`<div class="stack" style="gap:16px"><h1>Watch this first</h1><p class="muted">73 seconds on what is recorded, how it is reviewed, and how to set up well. You need to finish it once before your first interview.</p>
-    <video class="film" src="media/rules.mp4?v=10" poster="media/poster.jpg?v=10" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
+    <video class="film" src="media/rules.mp4?v=11" poster="media/poster.jpg?v=11" controls playsinline preload="metadata" controlslist="nodownload noplaybackrate" disablepictureinpicture
       onTimeUpdate=${e => { const v = e.target; if (!v.seeking && v.currentTime <= max.current + 1.5) max.current = Math.max(max.current, v.currentTime); }}
       onSeeking=${e => { const v = e.target; if (!get().seen && v.currentTime > max.current + .6) v.currentTime = max.current; }}
       onEnded=${() => { if (!get().seen) log('Rules video watched to the end', { seen: true }); }}></video>
@@ -162,7 +162,7 @@ const Locked = () => {
     window.__iv = null;
     if (l.status === 'open') { put({ screen: 'ready' }); return; }
     if (l.status !== 'on') return;
-    const exits = l.exits + 1, third = exits >= MAX_EXITS, events = [...l.events, { type: 'exit', q: l.q, secs: LIMITS.longExit, closed: 1, s: l.t, what: third ? 'Left a third time. The interview ended.' : 'Closed the interview window.', cam: 'exit' }], next = { ...l, exits, events, status: third ? 'done' : 'on' };
+    const exits = l.exits + 1, third = exits >= MAX_EXITS, events = [...l.events, { type: 'exit', q: l.q, closed: 1, s: l.t, what: third ? 'Left a third time. The interview ended.' : 'Closed the interview window.', cam: 'exit' }], next = { ...l, exits, events, status: third ? 'done' : 'on' };
     write('live', next);
     if (third) conclude(next); else set(true);
   }, 500); return () => clearInterval(iv); }, []);
@@ -170,13 +170,13 @@ const Locked = () => {
 };
 // The answers Mio asks about again: the ones given around each marked moment.
 const pick = l => {
-  const had = l.answered.map(id => QUESTIONS.findIndex(q => q.id === id)).filter(i => i >= 0), near = l.events.filter(e => !['eyes', 'face'].includes(e.type)).map(e => { const before = had.filter(i => i <= e.q); return before.length ? Math.max(...before) : had[0]; });
+  const had = l.answered.map(id => QUESTIONS.findIndex(q => q.id === id)).filter(i => i >= 0), near = l.events.filter(e => e.type !== 'eyes' && !(e.type === 'face' && (e.secs || 0) < LIMITS.longFace)).map(e => { const before = had.filter(i => i <= e.q); return before.length ? Math.max(...before) : had[0]; });
   return [...new Set([...near, ...had, 0, 1].filter(i => i !== undefined))].slice(0, LIMITS.followQuestions).map(i => QUESTIONS[i].id);
 };
 // An interview or a follow-up has ended. The AI reviewer sorts it.
 export const conclude = l => {
   if (l.kind === 'follow') {
-    const me = read('me', {}), hard = l.events.some(e => ['exit', 'second', 'screen'].includes(e.type)), all = l.answered.length >= l.ask.length, ok = !l.weak && all && !hard;
+    const me = read('me', {}), hard = l.events.some(e => ['exit', 'second', 'screen'].includes(e.type)) || sort(l.events).lane !== 'green', all = l.answered.length >= l.ask.length, ok = !l.weak && all && !hard;
     const pairs = l.ask.map(id => ({ q: FOLLOW[id].q, first: QUESTIONS.find(q => q.id === id).a, second: !l.answered.includes(id) ? 'No answer.' : l.weak ? FOLLOW[id].w : FOLLOW[id].a }));
     write('me', { ...me, pairs, events: [...me.events, ...l.events.map(e => ({ ...e, f: 1 }))], ...(ok ? { status: 'passed' } : { lane: 'red', status: 'waiting', why: !all ? 'The follow-up was not finished.' : l.weak ? 'The follow-up answers did not match the interview.' : 'Something was marked again during the follow-up.' }) });
     return put({ screen: 'done', out: 'checking' });
